@@ -118,7 +118,7 @@ function FollowingRow({ post }: { post: PostWithAuthor }) {
             {post.author.display_name}
           </span>
           {isVerified(post.author.username) ? (
-            <VerifiedBadge className="size-3.5" />
+            <VerifiedBadge size="sm" username={post.author.username} />
           ) : null}
           <span dir="ltr" className="truncate text-xs text-muted-foreground">
             @{post.author.username}

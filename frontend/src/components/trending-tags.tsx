@@ -11,8 +11,9 @@ import { postsLabel } from '@/lib/format'
  * Trending hashtags as a ranked list, the way Explore surfaces what the
  * community is talking about right now.
  */
-export function TrendingTags() {
+export function TrendingTags({ limit }: { limit?: number } = {}) {
   const { data, isLoading, error, refetch } = useTrendingTags()
+  const tags = limit ? (data ?? []).slice(0, limit) : data
 
   return (
     <section aria-labelledby="trending-tags-heading">
@@ -39,7 +40,7 @@ export function TrendingTags() {
         </Card>
       ) : isLoading ? (
         <Card className="divide-y divide-border overflow-hidden">
-          {Array.from({ length: 4 }).map((_, index) => (
+          {Array.from({ length: limit ?? 4 }).map((_, index) => (
             <div key={index} className="flex items-center gap-3 p-3.5 sm:px-5">
               <Skeleton className="h-3 w-4 rounded" />
               <div className="flex-1 space-y-2">
@@ -49,7 +50,7 @@ export function TrendingTags() {
             </div>
           ))}
         </Card>
-      ) : !data || data.length === 0 ? (
+      ) : !tags || tags.length === 0 ? (
         <Card className="p-4">
           <p className="text-sm leading-7 text-muted-foreground">
             ما فيه وسوم رائجة بعد. الوسم يصير رائج لما يتكرر في منشورين أو أكثر.
@@ -57,7 +58,7 @@ export function TrendingTags() {
         </Card>
       ) : (
         <Card className="divide-y divide-border overflow-hidden">
-          {data.map((tag, index) => (
+          {tags.map((tag, index) => (
             <Link
               key={tag.tag}
               to={`/tags/${tag.tag}`}

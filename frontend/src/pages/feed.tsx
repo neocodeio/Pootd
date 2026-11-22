@@ -1,9 +1,12 @@
 import { useState } from 'react'
+import { Search01Icon } from '@hugeicons/core-free-icons'
+import { HugeiconsIcon } from '@hugeicons/react'
 import { Link, useLocation } from 'react-router-dom'
 import { Composer } from '@/components/post/composer'
 import { PostList } from '@/components/post/post-list'
 import { Button } from '@/components/ui/button'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tab, TabBar } from '@/components/ui/tab-bar'
+import { Tabs } from '@/components/ui/tabs'
 import { useAuth } from '@/hooks/use-auth'
 import {
   useBookmarkedPostIds,
@@ -13,20 +16,13 @@ import {
 } from '@/hooks/use-pootd'
 import { flattenPages } from '@/lib/pagination'
 
-/** «الكل» is everything, «متابعات» the members you follow, «الأعلى» most liked. */
 type FeedScope = 'all' | 'following' | 'top'
-
-const SUBTITLES: Record<FeedScope, string> = {
-  all: 'آخر ما ينشره المجتمع.',
-  following: 'آخر ما ينشره من تتابعهم.',
-  top: 'المنشورات الأكثر إعجابًا.',
-}
 
 export function FeedPage() {
   const { user } = useAuth()
   const location = useLocation()
   const [scope, setScope] = useState<FeedScope>('all')
-  // «متابعات» only exists for signed-in members; signing out falls back to «الكل».
+  // «أتابعهم» only exists for signed-in members; signing out falls back to «الأحدث».
   const active: FeedScope = scope === 'following' && !user ? 'all' : scope
 
   const allFeed = useFeed(undefined, 'new', active === 'all')
@@ -55,27 +51,32 @@ export function FeedPage() {
         : 'انضم للمجتمع وابدأ أول نقاش.'
 
   return (
-    <div className="space-y-4">
-      <header className="flex items-end justify-between gap-3">
-        <div>
-          <h1 className="sr-only">الرئيسية</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{SUBTITLES[active]}</p>
-        </div>
-        <Tabs value={active} onValueChange={(value) => setScope(value as FeedScope)}>
-          <TabsList>
-            <TabsTrigger value="all" className="px-3.5">
-              الأحدث
-            </TabsTrigger>
-            {user ? (
-              <TabsTrigger value="following" className="px-3.5">
-                أتابعهم
-              </TabsTrigger>
-            ) : null}
-            <TabsTrigger value="top" className="px-3.5">
-              الأعلى
-            </TabsTrigger>
-          </TabsList>
+    <div>
+      <header className="z-20 flex h-12 items-stretch gap-2 border-b border-border/70 lg:sticky lg:top-0 lg:bg-background/85 lg:backdrop-blur-xl">
+        <h1 className="sr-only">الرئيسية</h1>
+
+        <Tabs
+          value={active}
+          onValueChange={(value) => setScope(value as FeedScope)}
+          className="min-w-0 flex-1"
+        >
+          <TabBar className="h-12">
+            <Tab value="all">الأحدث</Tab>
+            {user ? <Tab value="following">أتابعهم</Tab> : null}
+            <Tab value="top">الأعلى</Tab>
+          </TabBar>
         </Tabs>
+
+        <Button
+          asChild
+          variant="ghost"
+          size="icon-sm"
+          className="my-auto rounded-full text-muted-foreground hover:text-foreground"
+        >
+          <Link to="/explore" aria-label="ابحث في المجتمع" title="ابحث في المجتمع">
+            <HugeiconsIcon icon={Search01Icon} className="size-4" />
+          </Link>
+        </Button>
       </header>
 
       <Composer autoFocus={location.hash === '#compose'} />

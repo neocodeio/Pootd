@@ -56,7 +56,7 @@ export function MentionSuggestions({
                 {profile.display_name}
               </span>
               {isVerified(profile.username) ? (
-                <VerifiedBadge className="size-3.5" />
+                <VerifiedBadge size="sm" username={profile.username} />
               ) : null}
             </span>
             <span

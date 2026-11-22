@@ -245,7 +245,7 @@ export function CommentSection({
                         {comment.author.display_name}
                       </Link>
                       {isVerified(comment.author.username) ? (
-                        <VerifiedBadge className="-ms-1 size-3.5 self-center" />
+                        <VerifiedBadge className="-ms-1 self-center" size="sm" username={comment.author.username} />
                       ) : null}
                       <span dir="ltr" className="text-xs text-muted-foreground">
                         @{comment.author.username}

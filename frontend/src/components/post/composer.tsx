@@ -11,7 +11,6 @@ import { toast } from 'sonner'
 import { ImagePreview } from '@/components/image-preview'
 import { MentionSuggestions } from '@/components/post/mention-suggestions'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
@@ -23,27 +22,6 @@ import { compressPostImage, validatePostImage } from '@/lib/image'
 import { extractTags } from '@/lib/validation'
 
 const MAX_LENGTH = 4000
-
-function SignedOutPrompt() {
-  return (
-    <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <p className="text-sm font-semibold text-foreground">انضم إلى النقاش</p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          سجّل دخولك عشان تنشر وتتفاعل مع المجتمع.
-        </p>
-      </div>
-      <div className="flex shrink-0 gap-2">
-        <Button asChild variant="outline" size="sm">
-          <Link to="/login">تسجيل الدخول</Link>
-        </Button>
-        <Button asChild size="sm">
-          <Link to="/signup">إنشاء حساب</Link>
-        </Button>
-      </div>
-    </div>
-  )
-}
 
 export function Composer({ autoFocus = false }: { autoFocus?: boolean }) {
   const { user, profile, loading } = useAuth()
@@ -75,24 +53,35 @@ export function Composer({ autoFocus = false }: { autoFocus?: boolean }) {
 
   if (loading) {
     return (
-      <Card className="p-5">
+      <div className="border-b border-border/70 py-4">
         <div className="flex gap-3">
           <Skeleton className="size-10 shrink-0 rounded-full" />
-          <div className="flex-1 space-y-2.5">
-            <Skeleton className="h-4 w-2/3" />
-            <Skeleton className="h-4 w-1/2" />
-            <Skeleton className="mt-3 h-8 w-24 rounded-full" />
-          </div>
+          <Skeleton className="h-24 flex-1 rounded-2xl" />
         </div>
-      </Card>
+      </div>
     )
   }
 
   if (!user) {
     return (
-      <Card>
-        <SignedOutPrompt />
-      </Card>
+      <div className="border-b border-border/70 py-4">
+        <div className="flex flex-col gap-3 rounded-2xl bg-secondary/40 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-foreground">انضم إلى النقاش</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              سجّل دخولك عشان تنشر وتتفاعل مع المجتمع.
+            </p>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <Button asChild size="sm" className="rounded-full">
+              <Link to="/signup">إنشاء حساب</Link>
+            </Button>
+            <Button asChild variant="outline" size="sm" className="rounded-full">
+              <Link to="/login">تسجيل الدخول</Link>
+            </Button>
+          </div>
+        </div>
+      </div>
     )
   }
 
@@ -146,18 +135,18 @@ export function Composer({ autoFocus = false }: { autoFocus?: boolean }) {
   }
 
   return (
-    <Card className="overflow-hidden">
+    <div className="border-b border-border/70 py-4">
       <form
         id="compose"
         onSubmit={(event) => {
           event.preventDefault()
           submit()
         }}
-        className="scroll-mt-24 p-4 sm:p-5"
+        className="scroll-mt-24"
       >
-        <div className="flex gap-3">
-          <UserAvatar profile={profile} className="mt-0.5 size-10" />
-          <div className="min-w-0 flex-1">
+        <div className="flex items-start gap-3">
+          <UserAvatar profile={profile} className="mt-1 size-10" />
+          <div className="min-w-0 flex-1 rounded-2xl bg-secondary/40 px-3.5 pb-2 pt-1 ring-1 ring-border/60 transition-colors focus-within:bg-secondary/50 focus-within:ring-border">
             <Label htmlFor="composer-content" className="sr-only">
               محتوى المنشور
             </Label>
@@ -186,7 +175,7 @@ export function Composer({ autoFocus = false }: { autoFocus?: boolean }) {
               maxLength={MAX_LENGTH}
               rows={2}
               dir="auto"
-              className="min-h-24 resize-none border-0 bg-transparent p-0 px-1 text-[15px] leading-7 shadow-none placeholder:text-muted-foreground/70 focus-visible:ring-0"
+              className="min-h-16 resize-none border-0 bg-transparent p-0 px-1 pt-1.5 text-[15px] leading-7 shadow-none placeholder:text-muted-foreground/70 focus-visible:ring-0"
             />
 
             <MentionSuggestions
@@ -199,7 +188,7 @@ export function Composer({ autoFocus = false }: { autoFocus?: boolean }) {
             />
 
             {previewUrl ? (
-              <div className="relative mt-3 overflow-hidden rounded-xl border border-border bg-secondary/40">
+              <div className="relative mt-2 overflow-hidden rounded-xl border border-border bg-background/60">
                 <button
                   type="button"
                   onClick={() => setPreviewOpen(true)}
@@ -209,7 +198,7 @@ export function Composer({ autoFocus = false }: { autoFocus?: boolean }) {
                   <img
                     src={previewUrl}
                     alt="معاينة الصورة المرفقة"
-                    className="max-h-80 w-full object-contain"
+                    className="max-h-72 w-full object-contain"
                   />
                 </button>
                 <Button
@@ -226,9 +215,9 @@ export function Composer({ autoFocus = false }: { autoFocus?: boolean }) {
               </div>
             ) : null}
 
-            <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3">
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <span className="tabular-nums">
+            <div className="mt-1 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="ps-1 tabular-nums">
                   {content.length}/{MAX_LENGTH}
                 </span>
                 <input
@@ -256,7 +245,12 @@ export function Composer({ autoFocus = false }: { autoFocus?: boolean }) {
                   />
                 </Button>
               </div>
-              <Button type="submit" size="sm" className="rounded-full px-4" disabled={!canSubmit}>
+              <Button
+                type="submit"
+                size="sm"
+                className="h-8 rounded-full px-4"
+                disabled={!canSubmit}
+              >
                 {createPost.isPending ? (
                   <HugeiconsIcon icon={Loading03Icon} className="animate-spin" />
                 ) : (
@@ -277,6 +271,6 @@ export function Composer({ autoFocus = false }: { autoFocus?: boolean }) {
           alt="الصورة المرفقة بالمنشور"
         />
       ) : null}
-    </Card>
+    </div>
   )
 }

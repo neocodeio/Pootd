@@ -44,8 +44,8 @@ These are deliberate deviations from `docs/reference/feed-1920-dark.png`. Do
 not "fix" them back without asking:
 
 - The feed page title is **not rendered**: keep `<h1 className="sr-only">
-  الرئيسية</h1>` for screen readers only. The subtitle stays visible and the
-  segmented tabs sit on its line.
+  الرئيسية</h1>` for screen readers only. The subtitle is **not rendered** any
+  more; the sticky tab strip (`h-12`, underline, see «Feed scopes») is the header.
 - The composer keyboard hint ("Ctrl + Enter للنشر") is **not rendered**; the
   footer shows only the `0/4000` counter (submitting with Ctrl/⌘+Enter still
   works).
@@ -71,6 +71,28 @@ not "fix" them back without asking:
   `lg:pb-12`, the mobile-bar swap) still starts at `lg`; below it the compact
   mobile header and bottom nav are used.
 
+- **The platform now runs a three-column shell** (facelift approved against
+  `docs/reference/` imagery; the owner's colours — monochrome surfaces, `--like`
+  heart, `--tag` hashtags — are kept). On desktop (≥`lg`) the page is a centred
+  row of three columns, in reading order start → end:
+  1. **Start edge (right)** — `components/layout/sidebar.tsx` (`sticky top-0
+     h-svh w-232px`): the wordmark + tagline, a vertical pill list
+     (الرئيسية / استكشف / نشاطي / ملفي / الإشعارات / الإعدادات — the latter
+     only for signed-in members), then the «أنشئ منشور» primary pill, the
+     account menu (its name carries the verified/founder mark, see «Verified
+     badge») or the login pill at the start edge, the theme toggle at the **end
+     edge** of that row (the far left, `flex-1` account + `shrink-0` toggle) and
+     the footer line.
+  2. **Middle** — the content column (`max-w-[640px]`), where the feed, dashboard,
+     profile, post, explore, activity and settings pages render. Feed headers are
+     sticky bars (`lg:top-0`) with the underline tab strip and a search shortcut.
+  3. **End edge (left)** — `components/layout/discovery-rail.tsx` (`xl:` only,
+     `w-280px`), sticky: the search entry, «الرائج الآن», «أبرز الأعضاء», and the
+     guest join card.
+  Below `lg` the compact mobile header and the bottom bar replace the side
+  columns. Nothing renders in the old fixed desktop header any more; the bottom
+  of the sidebar carries the footer line.
+
 ## Reference layout (approved)
 
 | Element | Spec |
@@ -82,21 +104,29 @@ not "fix" them back without asking:
 | Header nav | `gap-1`; items `h-9 rounded-full px-3.5 py-2 gap-2 text-sm font-medium`, icon `size-4`; active item `bg-secondary` |
 | Brand lockup | wordmark `h-7` (`120×28`) + tagline `مجتمع الأمن السيبراني` at `text-[11px]` with `mt-1`, aligned to the end edge |
 | Create button | `h-10 rounded-full px-5`, primary fill, `PencilEdit02Icon` + "أنشئ منشور" |
-| Feed column | `max-w-2xl` centred, `px-4 sm:px-6`, vertical rhythm `space-y-4` |
-| Page header | subtitle `text-sm` on the start (right) edge (title is screen-reader only — see overrides); segmented tabs (الأحدث / أتابعهم / الأعلى) on the end (left) edge |
-| Segmented tabs | track `h-8 rounded-full p-[3px] bg-secondary/60`; trigger `rounded-full px-3.5 text-sm`, active `bg-secondary shadow-sm` |
+| Feed column | `max-w-[640px]` content column (facelift) centred in the page shell |
+| Page header | feed: sticky tab strip (underlined, search shortcut) — no visible title/subtitle (see overrides); other pages: title `text-2xl font-bold tracking-tight` + subtitle `text-sm` |
+| Segmented tabs | **superseded**: the feed now uses the underline tab strip — `components/ui/tab-bar.tsx`, `h-12`, hairline `border-border/70`, active tab underlined (`-mb-px` over the hairline), same for profile/notifications strips |
 | Cards | `rounded-2xl border border-border bg-card`, `p-4 sm:p-5` |
 | Footer | hidden below `lg`, single row, `text-xs text-muted-foreground` |
+| Page shell (facelift) | Three columns, centred (`max-w-[1280px] gap-6 px-4 sm:px-6 xl:gap-8`); start edge (right) sidebar `w-232px` sticky `h-svh`, middle feed column `max-w-[640px]`, end edge (left) discovery rail `w-280px` sticky only at `xl+`. The content column carries the two side lines (`border-s`/`border-e` at `border-border/70`) **plus** an inner horizontal gutter (`px-4 sm:px-6`), so no page content ever touches the line: the gap between the line and the content is `border + padding` (25px desktop ≥sm, 17px mobile <sm); the gap holds for every page that renders through `<main>` (probe-verified) |
 
 ## Feed scopes (approved)
 
-`pages/feed.tsx` keeps **one** segmented track with three pills, in this order:
-**الأحدث / أتابعهم / الأعلى** (same `h-8` track and `px-3.5` triggers as the
-reference). `الأحدث` stays the default — the whole community, newest first —
-`الأعلى` is unchanged (most liked), and `أتابعهم` is the member's own timeline.
+`pages/feed.tsx` keeps **one** tab strip with three tabs, in this order:
+**الأحدث / أتابعهم / الأعلى** (`components/ui/tab-bar.tsx` → `TabBar`/`Tab`).
+The strip is the feed's sticky header bar: full width, `h-12`, bottom hairline
+(`border-border/70`), active tab underlined with `--foreground` (`-mb-px` over
+the hairline). The `الأحدث` tab stays the default — the whole community, newest
+first — `الأعلى` is unchanged (most liked), and `أتابعهم` is the member's own
+timeline.
 
-- `أتابعهم` only renders for a signed-in member; a guest sees two pills, and the
+- `أتابعهم` only renders for a signed-in member; a guest sees two tabs, and the
   scope falls back to `الأحدث` if they sign out while it is selected.
+- The header bar carries a search shortcut (`Search01Icon` → `/explore`) on the
+  end edge, and the subtitle that used to sit under the tabs is **no longer
+  rendered** (the tabs speak for themselves). The screen-reader-only
+  `<h1 className="sr-only">الرئيسية</h1>` stays.
 - The following timeline is the posts of the members you follow **plus your
   own**, newest first, infinite-scrolled like every other feed. PostgREST cannot
   subquery `follows`, so `useFollowingFeed` loads the follow ids first
@@ -110,10 +140,11 @@ reference). `الأحدث` stays the default — the whole community, newest fir
 - Empty states: nobody followed → «لم تتابع أحدًا بعد» with an «استكشف الأعضاء»
   pill to `/explore`; follows but no posts → «ما فيه منشورات من متابعاتك بعد».
 - Subtitles: الأحدث «آخر ما ينشره المجتمع.»، أتابعهم «آخر ما ينشره من تتابعهم.»،
-  الأعلى «المنشورات الأكثر إعجابًا.».
-- The header row is unchanged: subtitle on the start edge, three pills on the
-  same line on the end edge. It still fits a 390px viewport (subtitle 127px +
-  track 194px); on very narrow screens the subtitle wraps instead of the track.
+  الأعلى «المنشورات الأكثر إعجابًا.». **None of these are rendered any more** —
+  the feed header is just the sticky tab strip.
+- The header row is the sticky feed header (tab strip + search shortcut, see
+  «Feed scopes»). It still fits a 390px viewport (tabs + search); on very narrow
+  screens the strip wraps instead of the tabs breaking.
 
 ## Explore page (approved)
 
@@ -142,7 +173,7 @@ reference). `الأحدث` stays the default — the whole community, newest fir
 
 ```
 ┌──────────────────────────────────────────────┐
-│ [avatar 40px]  Name  @user · قبل 12 دقيقة   ⋯  │   ← ⋯ on the end (left) edge
+│ [avatar 44px]  Name  ·  @user · قبل 12 دقيقة   ⋯  │   ← ⋯ on the end (left) edge
 │                                              │
 │        Post content, 15px/leading-8           │
 │        with #hashtags in place, blue          │
@@ -164,11 +195,14 @@ Rules that must hold:
   (`font-medium text-foreground`, underline on hover) to `/u/:username`. Only
   `@[A-Za-z0-9_]{3,24}` after a non-word boundary counts, so `name@example.com`
   stays plain text. Comments render through the same `PostContent`.
-- A post may carry **one optional image**: full-width inside the card,
+- A post may carry **one optional image**: full-width inside the row,
   `mt-3 rounded-xl border border-border`, `max-h-[32rem] object-contain`,
   clicking opens the shared `ImagePreview` lightbox. Deleting the post deletes
   its `post-images` object too.
-- Action row: `mt-3 flex items-center gap-0.5`, **no divider**, ghost buttons
+- The post row is **flat** (facelift): `article` with no border/radius and
+  `py-5` (detail pages keep the `rounded-2xl border bg-card` panel). The list
+  renders `divide-y divide-border/70` separators, and skeletons are flat rows.
+- Action row: `mt-4 -ms-1 flex items-center gap-0.5`, **no divider**, ghost buttons
   sized `sm`, `h-8 rounded-full px-2.5 text-xs`. Order (start → end):
   like → comments → bookmark → share. The last button opens the share dialog;
   the copy-link action lives in the share dialog only (copy pill), not in the
@@ -181,21 +215,25 @@ Rules that must hold:
 
 ## Composer (approved)
 
-- Avatar `size-10` at the start (right) edge, textarea next to it,
-  `min-h-24`, borderless/transparent, `text-[15px] leading-7`, `px-1`
+- Avatar `size-10` at the start (right) edge, textarea inside a soft field next to it,
+  `min-h-16` (`rounded-2xl` field, `bg-secondary/40` fill, `ring-1 ring-border/60`,
+  `focus-within:bg-secondary/50`), `text-[15px] leading-7`, `px-1`
   (0 padding clips Arabic glyphs in RTL — keep the 4px).
-- No tag input row. Hashtags are typed directly in the textarea as `#tag`;
-  on submit the tags are parsed from the content.
-- Footer row: `mt-3 border-t border-border pt-3`; the counter `0/4000` on the
-  start edge (the keyboard hint stays hidden — see overrides); the
-  `rounded-full px-4` "نشر" pill with the `SentIcon` on the end (left) edge.
-- One optional image per post: an `ImageAdd01Icon` ghost button beside the
-  counter opens a PNG/JPEG/WebP picker (5 MB max). The selected image previews
-  above the footer (`max-h-80`, same `ImagePreview` lightbox) with a
-  `Cancel01Icon` remove button, and is uploaded to `post-images` before the
-  row is inserted. If the insert fails the upload is deleted again.
+- Hashtags are typed directly in the textarea as `#tag`; on submit the tags are
+  parsed from the content. No tag input row.
+- Footer row inside the field: counter `0/4000` on the start edge (the keyboard hint
+  stays hidden — see overrides); the `rounded-full px-4` "نشر" pill with the
+  `SentIcon` on the end (left) edge. One optional image per post: an
+  `ImageAdd01Icon` ghost button beside the counter opens a PNG/JPEG/WebP picker
+  (5 MB max); the selected image previews in the field (`max-h-72`, same
+  `ImagePreview` lightbox) with a `Cancel01Icon` remove button, and is uploaded
+  to `post-images` before the row is inserted. If the insert fails the upload is
+  deleted again.
 - Submit with `Ctrl/⌘ + Enter` as well as the button; the button is disabled
   while the textarea is empty or a post is in flight.
+- The composer wrapper keeps a bottom hairline (`border-b border-border/70`) and
+  `py-4`, so it separates the sticky feed header from the first post when signed
+  out too.
 
 ## OTP code input (approved)
 
@@ -269,19 +307,29 @@ Those are the only colours in the product.
 The badge (`components/verified-badge.tsx`) is the `CheckmarkBadge02Icon`
 Hugeicons seal: the silhouette path is filled `--tag` blue and keeps its 1.5
 stroke so the wavy points stay round, and the tick path is drawn again on top in
-`--verified-check` white (`strokeWidth={2.5}`) so it reads as a cut-out. Default
-`size-4` next to the profile name, `size-3.5` in lists/search/notifications,
+`--verified-check` white (`strokeWidth={2.5}`) so it reads as a cut-out. Sizes are
+explicit props, not classes: `size="md"` → `size-4` next to a profile name
+(default), `size="sm"` → `size-3.5` in lists/search/comments/notifications,
 labelled `حساب موثّق` for screen readers. It renders beside the display name on
 the profile header, post cards, comments, follower/following lists, search
-results and notifications. Verified accounts live in
+results, notifications, and the sidebar account row (`components/layout/user-menu.tsx`)
+plus its account-menu header. Verified accounts live in
 `frontend/src/lib/verified.ts` (currently `amin`); add a username there to
 verify that account.
 
-Hovering the badge shows a Radix tooltip (`components/ui/tooltip.tsx`, provider
-in `App.tsx`) reading **«هالحساب موثّق»** — Saudi dialect, anchored above the
-badge. Do not add a `title` attribute back: it would double up with the tooltip.
-Keep the tooltip monochrome (`bg-foreground text-background`), `text-xs`, and
-never the `--like` red.
+The platform founder (`amin`) also renders the Pootd icon
+(`/pootd_icon_black.png`, `dark:invert` for dark mode) as a **rounded tile on
+the left (end) side of the seal**, at the same size as the seal: the image is
+clipped by `overflow-hidden rounded-[30%]` inside a `border border-border/70`
+box, so it reads as a thin rounded-square app tile rather than a bare glyph
+(the radius scales with the badge size). The row is `inline-flex … gap-1`
+(auto width — never squeeze it to a single badge's width) and carries
+`dir="rtl"` so the tile stays on the seal's left even inside a `dir="auto"`
+Latin name. Hovering the founder's badge shows the same Radix tooltip reading
+**«مؤسس بوتد»**; every other account keeps **«هالحساب موثّق»**. Do not add a
+`title` attribute back: it would double up with the tooltip. Keep the tooltip
+monochrome (`bg-foreground text-background`), `text-xs`, and never the `--like`
+red.
 
 ## Social accounts
 

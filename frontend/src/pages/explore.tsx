@@ -250,7 +250,7 @@ function SearchResults({
                       {profile.display_name}
                     </Link>
                     {isVerified(profile.username) ? (
-                      <VerifiedBadge className="size-3.5" />
+                      <VerifiedBadge size="sm" username={profile.username} />
                     ) : null}
                   </div>
                   <span

@@ -9,6 +9,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { UserAvatar } from '@/components/user-avatar'
+import { VerifiedBadge } from '@/components/verified-badge'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,6 +21,7 @@ import {
 import { useAuth } from '@/hooks/use-auth'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
+import { isVerified } from '@/lib/verified'
 
 export function UserMenu({ compact = false }: { compact?: boolean }) {
   const { user, profile } = useAuth()
@@ -55,8 +57,13 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
           <UserAvatar profile={profile} name={user.email} />
           {!compact ? (
             <span className="min-w-0 flex-1">
-              <span dir="auto" className="block truncate text-sm font-medium">
-                {profile?.display_name ?? 'عضو'}
+              <span className="flex min-w-0 items-center gap-1">
+                <span dir="auto" className="truncate text-sm font-medium">
+                  {profile?.display_name ?? 'عضو'}
+                </span>
+                {isVerified(profile?.username) ? (
+                  <VerifiedBadge size="sm" username={profile?.username} />
+                ) : null}
               </span>
               <span className="block truncate text-xs text-muted-foreground">
                 <span dir="ltr">@{profile?.username ?? '…'}</span>
@@ -69,8 +76,13 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
         <DropdownMenuLabel className="flex items-center gap-2 px-2 py-2">
           <UserAvatar profile={profile} name={user.email} className="size-8 shrink-0" />
           <span className="min-w-0 flex-1">
-            <span dir="auto" className="block truncate text-sm font-semibold text-foreground">
-              {profile?.display_name ?? 'عضو'}
+            <span className="flex min-w-0 items-center gap-1">
+              <span dir="auto" className="truncate text-sm font-semibold text-foreground">
+                {profile?.display_name ?? 'عضو'}
+              </span>
+              {isVerified(profile?.username) ? (
+                <VerifiedBadge size="sm" username={profile?.username} />
+              ) : null}
             </span>
             {profile ? (
               <span className="block truncate text-xs font-normal text-muted-foreground">

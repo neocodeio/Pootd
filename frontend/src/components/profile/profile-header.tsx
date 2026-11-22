@@ -176,7 +176,7 @@ export function ProfileHeader({
         <div className="mt-3">
           <h1 dir="auto" className="flex flex-wrap items-center gap-1.5 text-lg font-semibold tracking-tight">
             {profile.display_name}
-            {isVerified(profile.username) ? <VerifiedBadge /> : null}
+            {isVerified(profile.username) ? <VerifiedBadge username={profile.username} /> : null}
           </h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
             <span dir="ltr">@{profile.username}</span>

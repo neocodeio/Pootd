@@ -202,10 +202,11 @@ export function PostCard({
   }
 
   return (
-    <Card
+    <article
       className={cn(
-        'p-4 transition-colors sm:p-5',
-        !detail && 'hover:border-foreground/15',
+        detail
+          ? 'rounded-2xl border border-border bg-card p-4 sm:p-5'
+          : 'py-5',
       )}
     >
       <div className="flex gap-3">
@@ -214,42 +215,47 @@ export function PostCard({
           aria-label={`عرض ملف ${post.author.display_name}`}
           className="shrink-0"
         >
-          <UserAvatar profile={post.author} className="size-10" />
+          <UserAvatar profile={post.author} className="size-11" />
         </Link>
 
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
-            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <Link
-                to={`/u/${post.author.username}`}
-                dir="auto"
-                className="truncate text-[15px] font-semibold hover:underline"
-              >
-                {post.author.display_name}
-              </Link>
-              {isVerified(post.author.username) ? (
-                <VerifiedBadge className="-ms-1 self-center" />
-              ) : null}
-              <Link
-                to={`/u/${post.author.username}`}
-                dir="ltr"
-                className="text-xs text-muted-foreground transition-colors hover:text-foreground"
-              >
-                @{post.author.username}
-              </Link>
-              <span className="text-xs text-muted-foreground/60" aria-hidden="true">
-                ·
-              </span>
-              <Link
-                to={`/p/${post.id}`}
-                title={new Date(post.created_at).toLocaleString('ar-SA-u-nu-latn')}
-                className="text-xs text-muted-foreground transition-colors hover:text-foreground"
-              >
-                {timeAgo(post.created_at)}
-              </Link>
-              {wasEdited ? (
-                <span className="text-xs text-muted-foreground/60">· معدّل</span>
-              ) : null}
+            <div className="min-w-0">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <Link
+                  to={`/u/${post.author.username}`}
+                  dir="auto"
+                  className="truncate text-[15px] font-semibold hover:underline"
+                >
+                  {post.author.display_name}
+                </Link>
+                {isVerified(post.author.username) ? (
+                  <VerifiedBadge className="shrink-0" username={post.author.username} />
+                ) : null}
+              </div>
+
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+                <Link
+                  to={`/u/${post.author.username}`}
+                  dir="ltr"
+                  className="transition-colors hover:text-foreground"
+                >
+                  @{post.author.username}
+                </Link>
+                <span aria-hidden="true" className="text-muted-foreground/60">
+                  ·
+                </span>
+                <Link
+                  to={`/p/${post.id}`}
+                  title={new Date(post.created_at).toLocaleString('ar-SA-u-nu-latn')}
+                  className="transition-colors hover:text-foreground"
+                >
+                  {timeAgo(post.created_at)}
+                </Link>
+                {wasEdited ? (
+                  <span className="text-muted-foreground/60">· معدّل</span>
+                ) : null}
+              </div>
             </div>
 
             <DropdownMenu>
@@ -307,7 +313,7 @@ export function PostCard({
           <PostContent
             content={post.content}
             className={cn(
-              'mt-2',
+              'mt-3',
               detail ? 'text-[16px] leading-8' : 'text-[15px] leading-8',
               shouldClamp && 'line-clamp-10',
             )}
@@ -340,7 +346,7 @@ export function PostCard({
             </button>
           ) : null}
 
-          <div className="mt-3 flex items-center gap-0.5">
+          <div className="mt-4 -ms-1 flex items-center gap-0.5">
             <LikeButton postId={post.id} likeCount={post.like_count} liked={liked} />
             <Button
               asChild
@@ -388,6 +394,6 @@ export function PostCard({
       <ReportDialog open={reportOpen} onOpenChange={setReportOpen} postId={post.id} />
 
       <ShareDialog open={shareOpen} onOpenChange={setShareOpen} post={post} />
-    </Card>
+    </article>
   )
 }

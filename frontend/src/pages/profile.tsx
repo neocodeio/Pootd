@@ -6,7 +6,8 @@ import { ProfileExpertise } from '@/components/profile/profile-expertise'
 import { ProfileHeader } from '@/components/profile/profile-header'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tab, TabBar } from '@/components/ui/tab-bar'
+import { Tabs } from '@/components/ui/tabs'
 import { useAuth } from '@/hooks/use-auth'
 import {
   useBookmarkedPostIds,
@@ -130,32 +131,32 @@ export function ProfilePage() {
       <ProfileExpertise profile={profile} />
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as ProfileTab)}>
-        <TabsList className="w-fit">
-          <TabsTrigger value="posts" className="px-3.5">
+        <TabBar className="w-full border-b border-border/70">
+          <Tab value="posts">
             المنشورات
             <span className="text-xs tabular-nums text-muted-foreground">
               {statsQuery.data ? formatCount(statsQuery.data.posts) : '—'}
             </span>
-          </TabsTrigger>
-          <TabsTrigger value="likes" className="px-3.5">
+          </Tab>
+          <Tab value="likes">
             الإعجابات
             <span className="text-xs tabular-nums text-muted-foreground">
               {likedCountQuery.data !== undefined
                 ? formatCount(likedCountQuery.data)
                 : '—'}
             </span>
-          </TabsTrigger>
+          </Tab>
           {isOwn ? (
-            <TabsTrigger value="saved" className="px-3.5">
+            <Tab value="saved">
               المحفوظات
               <span className="text-xs tabular-nums text-muted-foreground">
                 {savedCountQuery.data !== undefined
                   ? formatCount(savedCountQuery.data)
                   : '—'}
               </span>
-            </TabsTrigger>
+            </Tab>
           ) : null}
-        </TabsList>
+        </TabBar>
       </Tabs>
 
       {tab === 'posts' ? (

@@ -91,7 +91,7 @@ export function FollowList({
                   <p dir="auto" className="flex min-w-0 items-center gap-1 text-sm font-semibold">
                     <span className="truncate">{profile.display_name}</span>
                     {isVerified(profile.username) ? (
-                      <VerifiedBadge className="size-3.5" />
+                      <VerifiedBadge size="sm" username={profile.username} />
                     ) : null}
                   </p>
                   <p dir="ltr" className="truncate text-xs text-muted-foreground">

@@ -156,7 +156,7 @@ export function FollowStep() {
                   >
                     <span className="truncate">{candidate.display_name}</span>
                     {isVerified(candidate.username) ? (
-                      <VerifiedBadge className="size-3.5" />
+                      <VerifiedBadge size="sm" username={candidate.username} />
                     ) : null}
                   </Link>
                   <p className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">

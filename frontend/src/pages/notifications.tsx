@@ -9,7 +9,8 @@ import { VerifiedBadge } from '@/components/verified-badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tab, TabBar } from '@/components/ui/tab-bar'
+import { Tabs } from '@/components/ui/tabs'
 import { useInfiniteScroll } from '@/hooks/use-infinite-scroll'
 import {
   useMarkAllNotificationsRead,
@@ -96,7 +97,7 @@ function SingleRow({
           >
             {notification.actor.display_name}
             {isVerified(notification.actor.username) ? (
-              <VerifiedBadge className="size-3.5" />
+              <VerifiedBadge size="sm" username={notification.actor.username} />
             ) : null}
           </span>{' '}
           <span className="text-muted-foreground">
@@ -247,17 +248,13 @@ export function NotificationsPage() {
           onValueChange={(value) => setFilter(value as NotificationFilter)}
           className="mt-4"
         >
-          <TabsList className="grid h-9 w-full grid-cols-4">
+          <TabBar className="w-full border-b border-border/70">
             {NOTIFICATION_FILTERS.map((option) => (
-              <TabsTrigger
-                key={option.value}
-                value={option.value}
-                className="px-1 text-xs sm:text-sm"
-              >
+              <Tab key={option.value} value={option.value} className="flex-1 justify-center">
                 {option.label}
-              </TabsTrigger>
+              </Tab>
             ))}
-          </TabsList>
+          </TabBar>
         </Tabs>
       </header>
 
