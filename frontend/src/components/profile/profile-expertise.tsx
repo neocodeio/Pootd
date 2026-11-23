@@ -7,7 +7,7 @@ import {
 import { HugeiconsIcon } from '@hugeicons/react'
 import type { IconSvgElement } from '@hugeicons/react'
 import type { ReactNode } from 'react'
-import { parseCertifications, parseSkills, parseTools } from '@/lib/expertise'
+import { parseExpertise } from '@/lib/expertise'
 import type { Certification, Profile } from '@/lib/types'
 
 function Group({
@@ -88,54 +88,42 @@ function CertificationRow({ certification }: { certification: Certification }) {
 }
 
 /**
- * Skills, tools and awards on the profile. The card only renders when the
- * member filled at least one list, and every list tolerates a missing column
- * (before `0020_profile_expertise.sql` runs the parsers return empty arrays).
+ * The expertise groups without a card shell, rendered inside the profile's
+ * «المزيد عني» dialog. Renders nothing when every list is empty.
  */
-export function ProfileExpertise({ profile }: { profile: Profile }) {
-  const skills = parseSkills(profile.skills)
-  const tools = parseTools(profile.tools)
-  const certifications = parseCertifications(profile.certifications)
+export function ExpertiseDetails({ profile }: { profile: Profile }) {
+  const { skills, tools, certifications } = parseExpertise(profile)
 
   if (skills.length === 0 && tools.length === 0 && certifications.length === 0) {
     return null
   }
 
   return (
-    <section
-      aria-labelledby="profile-expertise-title"
-      className="rounded-xl border border-border bg-card p-4 sm:p-5"
-    >
-      <h2 id="profile-expertise-title" className="text-sm font-semibold">
-        الخبرة والشهادات
-      </h2>
+    <div className="space-y-5">
+      {skills.length > 0 ? (
+        <Group icon={SecurityCheckIcon} title="المهارات ومجالات الخبرة">
+          <Labels items={skills} />
+        </Group>
+      ) : null}
 
-      <div className="mt-3 space-y-4">
-        {skills.length > 0 ? (
-          <Group icon={SecurityCheckIcon} title="المهارات ومجالات الخبرة">
-            <Labels items={skills} />
-          </Group>
-        ) : null}
+      {tools.length > 0 ? (
+        <Group icon={CommandLineIcon} title="الأدوات">
+          <Labels items={tools} />
+        </Group>
+      ) : null}
 
-        {tools.length > 0 ? (
-          <Group icon={CommandLineIcon} title="الأدوات">
-            <Labels items={tools} />
-          </Group>
-        ) : null}
-
-        {certifications.length > 0 ? (
-          <Group icon={Award01Icon} title="الشهادات والإنجازات">
-            <ul className="space-y-3">
-              {certifications.map((certification, index) => (
-                <CertificationRow
-                  key={`${certification.title}-${index}`}
-                  certification={certification}
-                />
-              ))}
-            </ul>
-          </Group>
-        ) : null}
-      </div>
-    </section>
+      {certifications.length > 0 ? (
+        <Group icon={Award01Icon} title="الشهادات والإنجازات">
+          <ul className="space-y-3">
+            {certifications.map((certification, index) => (
+              <CertificationRow
+                key={`${certification.title}-${index}`}
+                certification={certification}
+              />
+            ))}
+          </ul>
+        </Group>
+      ) : null}
+    </div>
   )
 }

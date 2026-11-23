@@ -1,4 +1,4 @@
-import type { Certification } from './types'
+import type { Certification, Profile } from './types'
 import { isHttpsUrl, normalizeUrl } from './validation'
 
 /** The limits below are mirrored by `0020_profile_expertise.sql`. */
@@ -124,6 +124,30 @@ export function parseCertifications(value: unknown): Certification[] {
   }
 
   return certifications
+}
+
+export type ProfileExpertiseData = {
+  skills: string[]
+  tools: string[]
+  certifications: Certification[]
+}
+
+/**
+ * Normalizes the three expertise columns once. Every parser tolerates a missing
+ * column, so a profile keeps rendering before `0020_profile_expertise.sql` runs.
+ */
+export function parseExpertise(profile: Profile): ProfileExpertiseData {
+  return {
+    skills: parseSkills(profile.skills),
+    tools: parseTools(profile.tools),
+    certifications: parseCertifications(profile.certifications),
+  }
+}
+
+/** True when the member filled at least one expertise list. */
+export function hasExpertise(profile: Profile): boolean {
+  const { skills, tools, certifications } = parseExpertise(profile)
+  return skills.length > 0 || tools.length > 0 || certifications.length > 0
 }
 
 /**

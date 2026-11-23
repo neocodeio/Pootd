@@ -356,15 +356,19 @@ account URL or a text link for these.
 
 ## Profile expertise (approved)
 
-A profile can show skills, the tools it works with, and certifications or
-achievements. The panel
-(`components/profile/profile-expertise.tsx`) sits **between `ProfileHeader` and
-the tab track** and renders nothing at all when all three lists are empty, so
-existing profiles are unchanged.
+A profile can record skills, the tools it works with, and certifications or
+achievements. They are **not** a permanent card: the profile header's actions
+row carries a «المزيد عني» pill for the owner («المزيد عن العضو» on someone
+else's profile, shortened to «المزيد» below `sm` so the three pills stay on one
+row at 390px), rendered only when at least one list has an entry. It opens
+`components/profile/expertise-dialog.tsx`, a fixed header + scrollable body +
+fixed footer sheet (the share dialog shell, `sm:max-w-md`), with a ghost
+«إغلاق» and — for the owner — a `Settings01Icon` «تعديل» link to `/settings`.
+Nothing renders between `ProfileHeader` and the tab track any more, so an
+empty profile is unchanged.
 
-- Card shell matches the profile header: `rounded-xl border border-border
-  bg-card p-4 sm:p-5`, heading «الخبرة والشهادات» (`text-sm font-semibold`).
-- Three groups, each with a muted icon heading (`text-xs font-medium
+- Three groups inside the sheet (`ExpertiseDetails` in
+  `profile-expertise.tsx`), each with a muted icon heading (`text-xs font-medium
   text-muted-foreground`, icon `size-3.5`): «المهارات ومجالات الخبرة»
   (`SecurityCheckIcon`), «الأدوات» (`CommandLineIcon`) and «الشهادات
   والإنجازات» (`Award01Icon`).

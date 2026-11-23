@@ -4,12 +4,14 @@ import {
   BriefcaseBusinessIcon,
   Link04Icon,
   Settings01Icon,
+  UserAccountIcon,
   ZoomInIcon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { ImagePreview } from '@/components/image-preview'
+import { ExpertiseDialog } from '@/components/profile/expertise-dialog'
 import { FollowButton } from '@/components/profile/follow-button'
 import { FollowList } from '@/components/profile/follow-list'
 import { UserAvatar } from '@/components/user-avatar'
@@ -17,6 +19,7 @@ import { VerifiedBadge } from '@/components/verified-badge'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAuth } from '@/hooks/use-auth'
+import { hasExpertise } from '@/lib/expertise'
 import { formatCount, formatJoined, safeHostname } from '@/lib/format'
 import { parseSocialLinks, SOCIAL_PLATFORMS } from '@/lib/social'
 import { isVerified } from '@/lib/verified'
@@ -72,12 +75,14 @@ export function ProfileHeader({
   const [preview, setPreview] = useState<{ src: string; alt: string } | null>(null)
   const { user } = useAuth()
   const [list, setList] = useState<{ kind: 'followers' | 'following'; open: boolean } | null>(null)
+  const [expertiseOpen, setExpertiseOpen] = useState(false)
   // Counters come from the profile row (maintained by database triggers), so
   // they are correct for signed-out visitors and never require loading the
   // whole graph.
   const followersCount = profile.followers_count ?? 0
   const followingCount = profile.following_count ?? 0
   const socialLinks = parseSocialLinks(profile.social_links)
+  const expertiseAvailable = hasExpertise(profile)
 
   async function copyProfileLink() {
     try {
@@ -151,6 +156,26 @@ export function ProfileHeader({
           )}
 
           <div className="flex flex-wrap items-center gap-2">
+            {expertiseAvailable ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-haspopup="dialog"
+                aria-expanded={expertiseOpen}
+                onClick={() => setExpertiseOpen(true)}
+              >
+                <HugeiconsIcon icon={UserAccountIcon} />
+                {isOwn ? (
+                  'المزيد عني'
+                ) : (
+                  <>
+                    <span className="sm:hidden">المزيد</span>
+                    <span className="hidden sm:inline">المزيد عن العضو</span>
+                  </>
+                )}
+              </Button>
+            ) : null}
             <Button
               type="button"
               variant="outline"
@@ -279,6 +304,12 @@ export function ProfileHeader({
         }}
         userId={user ? profile.id : undefined}
         kind={list?.kind ?? 'followers'}
+      />
+      <ExpertiseDialog
+        open={expertiseOpen}
+        onOpenChange={setExpertiseOpen}
+        profile={profile}
+        isOwn={isOwn}
       />
       {preview ? (
         <ImagePreview
