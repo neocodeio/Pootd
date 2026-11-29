@@ -70,6 +70,22 @@ export function isEmail(input: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.trim())
 }
 
+export const MAX_CITY_LENGTH = 40
+
+/**
+ * Trims a city label and folds runs of whitespace into one space, so "  جدة  "
+ * and "جدة" store the same value. Mirrors `profiles_city_check` in
+ * `0021_profile_city.sql`.
+ */
+export function normalizeCity(input: string): string {
+  const printable = Array.from(input, (char) => {
+    const code = char.charCodeAt(0)
+    return code < 32 || code === 127 ? ' ' : char
+  }).join('')
+
+  return printable.replace(/\s+/g, ' ').trim()
+}
+
 const SEARCH_TERM_MAX_LENGTH = 40
 
 /**

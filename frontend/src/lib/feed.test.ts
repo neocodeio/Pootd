@@ -11,6 +11,7 @@ function profile(username: string): Profile {
     avatar_url: '',
     cover_image_url: '',
     website: '',
+    city: '',
     github: '',
     social_links: [],
     skills: [],

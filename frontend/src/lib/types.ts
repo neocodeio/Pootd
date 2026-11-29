@@ -67,6 +67,8 @@ export interface Profile {
   avatar_url: string
   cover_image_url: string
   website: string
+  /** Free-text city the member typed in settings ("جدة"), or ''. */
+  city: string
   github: string
   social_links: SocialLink[]
   /** Expertise labels shown on the profile card (at most 12). */
@@ -129,6 +131,7 @@ export interface ProfileUpdate {
   avatar_url: string
   cover_image_url: string
   website: string
+  city: string
   github: string
   social_links: SocialLink[]
   skills: string[]

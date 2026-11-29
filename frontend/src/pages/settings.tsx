@@ -57,6 +57,8 @@ import {
 import {
   isEmail,
   isHttpsUrl,
+  MAX_CITY_LENGTH,
+  normalizeCity,
   normalizeUrl,
   normalizeUsername,
   USERNAME_REGEX,
@@ -67,6 +69,7 @@ interface FormState {
   displayName: string
   username: string
   bio: string
+  city: string
   website: string
   socialLinks: SocialLink[]
   skills: string[]
@@ -91,6 +94,7 @@ export function SettingsPage() {
     displayName: '',
     username: '',
     bio: '',
+    city: '',
     website: '',
     socialLinks: [],
     skills: [],
@@ -113,6 +117,7 @@ export function SettingsPage() {
         displayName: profile.display_name,
         username: profile.username,
         bio: profile.bio,
+        city: profile.city ?? '',
         website: profile.website,
         socialLinks: parseSocialLinks(profile.social_links),
         skills: parseSkills(profile.skills),
@@ -149,6 +154,7 @@ export function SettingsPage() {
     const displayName = form.displayName.trim()
     const username = normalizeUsername(form.username)
     const bio = form.bio.trim()
+    const city = normalizeCity(form.city)
     const website = normalizeUrl(form.website)
     const social = prepareSocialLinks(form.socialLinks)
     const skills = prepareLabels(form.skills, 'المهارات')
@@ -165,6 +171,10 @@ export function SettingsPage() {
     }
     if (bio.length > 240) {
       setError('النبذة لازم تكون 240 حرفًا أو أقل.')
+      return
+    }
+    if (city.length > MAX_CITY_LENGTH) {
+      setError(`المدينة لازم تكون ${MAX_CITY_LENGTH} حرفًا أو أقل.`)
       return
     }
     if (!isHttpsUrl(website)) {
@@ -193,6 +203,7 @@ export function SettingsPage() {
         display_name: displayName,
         username,
         bio,
+        city,
         website,
         social_links: social.links,
         skills: skills.labels,
@@ -205,6 +216,7 @@ export function SettingsPage() {
             displayName: updated.display_name,
             username: updated.username,
             bio: updated.bio,
+            city: updated.city ?? '',
             website: updated.website,
             socialLinks: parseSocialLinks(updated.social_links),
             skills: parseSkills(updated.skills),
@@ -566,6 +578,26 @@ export function SettingsPage() {
                 dir="auto"
                 placeholder="ايش تبني أو تبحث أو تفكّك؟"
                 className="min-h-20 resize-none"
+              />
+            </div>
+
+            <div className="grid gap-2">
+              <div className="flex items-baseline justify-between">
+                <Label htmlFor="city">المدينة</Label>
+                <span className="text-xs tabular-nums text-muted-foreground">
+                  {form.city.length}/{MAX_CITY_LENGTH}
+                </span>
+              </div>
+              <Input
+                id="city"
+                value={form.city}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, city: event.target.value }))
+                }
+                maxLength={MAX_CITY_LENGTH}
+                dir="auto"
+                autoComplete="address-level2"
+                placeholder="جدة"
               />
             </div>
 

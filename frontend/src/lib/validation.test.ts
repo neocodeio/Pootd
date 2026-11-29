@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   extractMentions,
   extractTags,
+  MAX_CITY_LENGTH,
   normalizeArabic,
+  normalizeCity,
   normalizeSearchTerm,
   sanitizeSearchTerm,
 } from './validation'
@@ -86,5 +88,22 @@ describe('sanitizeSearchTerm', () => {
 describe('normalizeSearchTerm', () => {
   it('sanitizes and folds in one step', () => {
     expect(normalizeSearchTerm('أمن, سيبراني')).toBe('امن سيبراني')
+  })
+})
+
+describe('normalizeCity', () => {
+  it('trims and collapses whitespace without changing the spelling', () => {
+    expect(normalizeCity('  جدة  ')).toBe('جدة')
+    expect(normalizeCity('الرياض   ')).toBe('الرياض')
+    expect(normalizeCity('New   York')).toBe('New York')
+  })
+
+  it('returns an empty string for blank input', () => {
+    expect(normalizeCity('   ')).toBe('')
+  })
+
+  it('keeps the length limit the database enforces', () => {
+    expect(MAX_CITY_LENGTH).toBe(40)
+    expect(normalizeCity('ا'.repeat(MAX_CITY_LENGTH))).toHaveLength(MAX_CITY_LENGTH)
   })
 })

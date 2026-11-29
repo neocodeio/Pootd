@@ -331,13 +331,43 @@ Latin name. Hovering the founder's badge shows the same Radix tooltip reading
 monochrome (`bg-foreground text-background`), `text-xs`, and never the `--like`
 red.
 
+## Profile header (approved)
+
+`components/profile/profile-header.tsx` is **flat** (no card, no border, no
+background) and follows the reference profile screenshot:
+
+- A saved cover renders first as `h-28 w-full rounded-2xl border` ( `sm:h-36`),
+  click-to-zoom through the shared `ImagePreview`.
+- Header row: avatar `size-16 sm:size-20` at the start edge, the identity column
+  next to it (`flex-1`: display name `text-lg sm:text-xl font-semibold
+  tracking-tight` with the verified seal, `@username` under it in
+  `text-sm text-muted-foreground`), then the actions row at the end edge.
+- Actions (DOM order start → end, so the primary pill is leftmost in RTL):
+  «المزيد عني» / «المزيد عن العضو» outline pill (only when the member has
+  expertise), a muted ⋯ `DropdownMenu` (مشاركة الملف via `navigator.share` with
+  a copy fallback, نسخ الرابط), then the primary «تعديل» link or the
+  `FollowButton`. There is no separate «مشاركة» button any more.
+- Below: bio (`text-sm leading-7 text-foreground/85`, `dir="auto"`), then one
+  meta row (`text-sm text-muted-foreground`, wraps): followers «N متابع» ·
+  following «N يتابع» (clickable `StatButton`s for signed-in members, plain
+  spans for guests) · city (`Location01Icon`) · «انضم في …»
+  (`Calendar01Icon`) · website (`BriefcaseBusinessIcon`) · social icons pushed
+  to the end edge with `ms-auto`.
+- The five-tile posts/likes/comments block is gone from the header; the tab
+  strip still carries those counts.
+- City is `profiles.city` (`text not null default ''`, ≤ 40 chars after
+  trimming), edited in settings as «المدينة» right after the bio (placeholder
+  «جدة», `autoComplete="address-level2"`, `dir="auto"`), normalised by
+  `normalizeCity` / `MAX_CITY_LENGTH` in `lib/validation.ts`, and added by
+  `0021_profile_city.sql`. It only renders when non-empty.
+
 ## Social accounts
 
-A profile can carry up to three social accounts, rendered **icon-only** under
-the bio (`components/profile/profile-header.tsx`): `size-9 rounded-full border
-border-border` links with a Radix tooltip naming the platform and an
-`aria-label`, `target="_blank"` + `rel="noreferrer noopener"`. Never render the
-account URL or a text link for these.
+A profile can carry up to three social accounts, rendered **icon-only** at the
+end of the header's meta row (`components/profile/profile-header.tsx`):
+`size-8` plain hit areas (no border) with a Radix tooltip naming the platform
+and an `aria-label`, `target="_blank"` + `rel="noreferrer noopener"`. Never
+render the account URL or a text link for these.
 
 - Platforms: X, GitHub, LinkedIn, Instagram, Telegram, YouTube — config and URL
   rules live in `lib/social.ts` (`SOCIAL_PLATFORMS`), icons are Hugeicons.
