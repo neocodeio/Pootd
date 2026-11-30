@@ -34,7 +34,7 @@ export function PostPage() {
   }, [location.hash, post])
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <header>
         <Link
           to="/"
@@ -43,6 +43,7 @@ export function PostPage() {
           <HugeiconsIcon icon={ArrowRight01Icon} className="size-4" />
           الرئيسية
         </Link>
+        <h1 className="sr-only">المنشور</h1>
       </header>
 
       {postQuery.isLoading ? (

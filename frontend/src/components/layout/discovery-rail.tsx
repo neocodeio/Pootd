@@ -44,7 +44,7 @@ export function DiscoveryRail() {
       </Link>
 
       <TrendingTags limit={5} />
-      <TopUsers limit={3} />
+      <TopUsers limit={3} compact />
       {user ? null : <JoinCard />}
     </aside>
   )

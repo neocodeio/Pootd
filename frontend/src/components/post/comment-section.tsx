@@ -265,7 +265,7 @@ export function CommentSection({
                             type="button"
                             onClick={() => startReply(comment)}
                             aria-label={`رد على ${comment.author.display_name}`}
-                            className="text-muted-foreground/60 opacity-100 transition-colors hover:text-foreground sm:opacity-0 sm:group-hover:opacity-100"
+                            className="inline-flex size-6 -my-1 items-center justify-center rounded-full text-muted-foreground/60 transition-colors hover:bg-secondary hover:text-foreground sm:opacity-0 sm:group-hover:opacity-100"
                           >
                             <HugeiconsIcon icon={ReplyIcon} className="size-3.5" />
                           </button>
@@ -275,7 +275,7 @@ export function CommentSection({
                             type="button"
                             onClick={() => setReportTarget(comment)}
                             aria-label="الإبلاغ عن التعليق"
-                            className="text-muted-foreground/60 opacity-100 transition-colors hover:text-foreground sm:opacity-0 sm:group-hover:opacity-100"
+                            className="inline-flex size-6 -my-1 items-center justify-center rounded-full text-muted-foreground/60 transition-colors hover:bg-secondary hover:text-foreground sm:opacity-0 sm:group-hover:opacity-100"
                           >
                             <HugeiconsIcon icon={Flag01Icon} className="size-3.5" />
                           </button>
@@ -285,7 +285,7 @@ export function CommentSection({
                             type="button"
                             onClick={() => setTarget(comment)}
                             aria-label="حذف التعليق"
-                            className="text-muted-foreground/60 opacity-100 transition-colors hover:text-foreground sm:opacity-0 sm:group-hover:opacity-100"
+                            className="inline-flex size-6 -my-1 items-center justify-center rounded-full text-muted-foreground/60 transition-colors hover:bg-secondary hover:text-foreground sm:opacity-0 sm:group-hover:opacity-100"
                           >
                             <HugeiconsIcon icon={Delete02Icon} className="size-3.5" />
                           </button>

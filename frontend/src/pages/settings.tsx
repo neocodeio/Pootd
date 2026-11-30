@@ -387,7 +387,7 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <header>
         <Link
           to={`/u/${profile.username}`}
@@ -396,13 +396,13 @@ export function SettingsPage() {
           <HugeiconsIcon icon={ArrowRight01Icon} className="size-4" />
           العودة للملف
         </Link>
-        <h1 className="mt-3 font-heading text-xl font-semibold tracking-tight">الإعدادات</h1>
+        <h1 className="mt-3 font-heading text-2xl font-bold tracking-tight">الإعدادات</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           تحكم في طريقة ظهورك في بوتد.
         </p>
       </header>
 
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card">
         <section className="p-4 sm:p-5">
           <h2 className="text-sm font-semibold">الملف العام</h2>
 

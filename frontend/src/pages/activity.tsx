@@ -227,7 +227,7 @@ export function ActivityPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-heading text-xl font-semibold tracking-tight">
+          <h1 className="font-heading text-2xl font-bold tracking-tight">
             لوحة النشاط
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">

@@ -205,8 +205,17 @@
 
   html {
     @apply font-sans;
-    scrollbar-gutter: stable;
+    /* The document scrollbar is permanently visible on Windows and breaks the
+       flat, borderless shell, so hide it on the root only (scrolling still
+       works); inner scroll areas keep their thin scrollbar. */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  html::-webkit-scrollbar {
+    width: 0;
+    height: 0;
   }
 
   body {

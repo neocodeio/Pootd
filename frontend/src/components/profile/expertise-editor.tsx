@@ -103,7 +103,7 @@ export function LabelListEditor({
                 type="button"
                 onClick={() => remove(index)}
                 aria-label={`حذف ${value}`}
-                className="rounded-full p-0.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <HugeiconsIcon icon={Cancel01Icon} className="size-3.5" aria-hidden="true" />
               </button>

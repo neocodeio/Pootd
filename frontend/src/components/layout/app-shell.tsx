@@ -24,7 +24,7 @@ function MobileHeader() {
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border/80 bg-background/80 px-4 backdrop-blur-xl lg:hidden">
       <Brand variant="compact" />
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-2">
         <ThemeToggle />
         <NotificationBell />
         {loading ? (

@@ -51,7 +51,7 @@ function StatButton({
       onClick={onClick}
       aria-haspopup="dialog"
       aria-label={ariaLabel}
-      className="inline-flex items-center gap-1 rounded-md outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="-my-1 inline-flex items-center gap-1 rounded-full py-1 outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <span className="font-semibold tabular-nums text-foreground">{value}</span>
       <span>{label}</span>

@@ -125,7 +125,7 @@ export function ProfilePage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <ProfileHeader profile={profile} isOwn={isOwn} />
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as ProfileTab)}>

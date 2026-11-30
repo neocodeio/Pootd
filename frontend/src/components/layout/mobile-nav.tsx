@@ -66,7 +66,7 @@ export function MobileNav() {
           to={user ? '/#compose' : '/login'}
           className="flex flex-col items-center justify-center gap-1 py-2 text-[11px] font-medium text-foreground"
         >
-          <span className="flex size-9 items-center justify-center rounded-lg bg-foreground text-background">
+          <span className="flex size-9 items-center justify-center rounded-full bg-foreground text-background">
             <HugeiconsIcon icon={PlusSignIcon} className="size-5" />
           </span>
           <span>أنشئ</span>

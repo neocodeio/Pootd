@@ -14,7 +14,7 @@ export function TabBar({
   return (
     <TabsPrimitive.List
       data-slot="tab-bar"
-      className={cn('flex items-stretch gap-6', className)}
+      className={cn('flex h-12 items-stretch gap-6', className)}
       {...props}
     />
   )

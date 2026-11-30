@@ -111,6 +111,14 @@ not "fix" them back without asking:
 | Footer | hidden below `lg`, single row, `text-xs text-muted-foreground` |
 | Page shell (facelift) | Three columns, centred (`max-w-[1280px] gap-6 px-4 sm:px-6 xl:gap-8`); start edge (right) sidebar `w-232px` sticky `h-svh`, middle feed column `max-w-[640px]`, end edge (left) discovery rail `w-280px` sticky only at `xl+`. The content column carries the two side lines (`border-s`/`border-e` at `border-border/70`) **plus** an inner horizontal gutter (`px-4 sm:px-6`), so no page content ever touches the line: the gap between the line and the content is `border + padding` (25px desktop ≥sm, 17px mobile <sm); the gap holds for every page that renders through `<main>` (probe-verified) |
 
+Consistency rules that hold across every page: page bodies stack their blocks
+with `space-y-6`; every page title is `text-2xl font-bold tracking-tight` (the
+profile name is `text-lg sm:text-xl font-semibold`, auth card headings
+`text-xl font-semibold`); every tab strip is `h-12` via `TabBar`; interactive
+pills are `rounded-full` (including `xs`/`sm` buttons and icon-only buttons) and
+panels are `rounded-2xl`; every clickable icon has at least a 24px hit area
+(`size-6`) — no bare 14–18px icon buttons.
+
 ## Feed scopes (approved)
 
 `pages/feed.tsx` keeps **one** tab strip with three tabs, in this order:
@@ -166,7 +174,10 @@ timeline.
      days, from `get_trending_tags`.
   2. **أبرز الأعضاء** — `TopUsers` / `useTopProfiles`: profiles ordered by the
      trigger-maintained `followers_count` (viewer excluded), row = avatar,
-     name + verified badge, `@username · N متابع`, `FollowButton`.
+     name + verified badge, `@username · N متابع`, `FollowButton`. The desktop
+     discovery rail passes `compact` so the follow control is an icon-only
+     `size-9` pill (`aria-label` per username) and the name line never gets
+     squeezed; Explore keeps the labelled pill.
   3. **منشورات مميزة** — the `top` feed (most liked) through `PostList`.
 
 ## Post card anatomy (approved)
@@ -438,7 +449,7 @@ contributions. It is signed-in only (`RequireAuth`) and reached from the
 «نشاطي» item in the header nav and the mobile bottom bar (and from the account
 menu as «لوحة النشاط»).
 
-- Page header: «لوحة النشاط» (`font-heading text-xl font-semibold
+- Page header: «لوحة النشاط» (`font-heading text-2xl font-bold
   tracking-tight`), subtitle «إحصائياتك، وآخر مساهماتك، ومنشورات من تتابعهم.»,
   and «عضو منذ …» (`formatJoined`) on the end edge.
 - Three sections, each with a `text-sm font-semibold` heading and its content

@@ -60,7 +60,7 @@ export function FeedPage() {
           onValueChange={(value) => setScope(value as FeedScope)}
           className="min-w-0 flex-1"
         >
-          <TabBar className="h-12">
+          <TabBar>
             <Tab value="all">الأحدث</Tab>
             {user ? <Tab value="following">أتابعهم</Tab> : null}
             <Tab value="top">الأعلى</Tab>

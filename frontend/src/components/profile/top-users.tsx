@@ -12,7 +12,13 @@ import { isVerified } from '@/lib/verified'
  * Most-followed members, shown on Explore as the community leaderboard.
  * Counters come from the profile row (trigger-maintained), never derived.
  */
-export function TopUsers({ limit = 5 }: { limit?: number }) {
+export function TopUsers({
+  limit = 5,
+  compact = false,
+}: {
+  limit?: number
+  compact?: boolean
+}) {
   const { data, isLoading, error } = useTopProfiles(limit)
   const mutedIds = useMutedIds()
   // Muted members stay out of the leaderboard, like everywhere else.
@@ -71,7 +77,7 @@ export function TopUsers({ limit = 5 }: { limit?: number }) {
                     <VerifiedBadge size="sm" username={profile.username} />
                   ) : null}
                 </Link>
-                <p className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+                <p className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-muted-foreground">
                   <span dir="ltr" className="truncate">
                     @{profile.username}
                   </span>
@@ -82,7 +88,11 @@ export function TopUsers({ limit = 5 }: { limit?: number }) {
                 </p>
               </div>
 
-              <FollowButton targetUserId={profile.id} />
+              <FollowButton
+                compact={compact}
+                username={profile.username}
+                targetUserId={profile.id}
+              />
             </div>
           ))
         )}

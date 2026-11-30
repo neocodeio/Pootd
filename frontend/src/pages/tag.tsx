@@ -18,7 +18,7 @@ export function TagPage() {
   const bookmarkedIds = useBookmarkedPostIds(posts?.map((post) => post.id) ?? [])
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <header>
         <Link
           to="/explore"
@@ -27,8 +27,8 @@ export function TagPage() {
           <HugeiconsIcon icon={ArrowRight01Icon} className="size-4" />
           استكشف
         </Link>
-        <h1 dir="auto" className="mt-3 text-start font-heading text-2xl font-semibold tracking-tight">
-          #{normalizedTag}
+        <h1 className="mt-3 font-heading text-2xl font-bold tracking-tight">
+          <span dir="ltr">#{normalizedTag}</span>
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
           أحدث المنشورات بهذا الوسم.
