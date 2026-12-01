@@ -4,7 +4,9 @@ import { Link, useParams } from 'react-router-dom'
 import { PostList } from '@/components/post/post-list'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/use-auth'
+import { usePageMeta } from '@/hooks/use-page-meta'
 import { useBookmarkedPostIds, useFeed, useLikedPostIds } from '@/hooks/use-pootd'
+import { siteUrl, tagJsonLd } from '@/lib/meta'
 import { flattenPages } from '@/lib/pagination'
 import { normalizeTag } from '@/lib/validation'
 
@@ -12,6 +14,18 @@ export function TagPage() {
   const { tag } = useParams<{ tag: string }>()
   const { user } = useAuth()
   const normalizedTag = normalizeTag(tag ?? '')
+  const tagPath = `/tags/${encodeURIComponent(normalizedTag)}`
+
+  usePageMeta({
+    title: normalizedTag ? `#${normalizedTag} — بوتد` : 'وسم — بوتد',
+    description: normalizedTag
+      ? `منشورات المجتمع عن #${normalizedTag} على بوتد.`
+      : 'وسم غير صالح على بوتد.',
+    path: tagPath,
+    noindex: !normalizedTag,
+    jsonLd: normalizedTag ? tagJsonLd(normalizedTag, siteUrl(tagPath), siteUrl('/')) : null,
+  })
+
   const feed = useFeed(normalizedTag || undefined, 'new')
   const posts = flattenPages(feed.data)
   const likedIds = useLikedPostIds(posts?.map((post) => post.id) ?? [])

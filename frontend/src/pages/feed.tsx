@@ -8,12 +8,14 @@ import { Button } from '@/components/ui/button'
 import { Tab, TabBar } from '@/components/ui/tab-bar'
 import { Tabs } from '@/components/ui/tabs'
 import { useAuth } from '@/hooks/use-auth'
+import { usePageMeta } from '@/hooks/use-page-meta'
 import {
   useBookmarkedPostIds,
   useFeed,
   useFollowingFeed,
   useLikedPostIds,
 } from '@/hooks/use-pootd'
+import { SITE_TITLE } from '@/lib/meta'
 import { flattenPages } from '@/lib/pagination'
 
 type FeedScope = 'all' | 'following' | 'top'
@@ -22,6 +24,8 @@ export function FeedPage() {
   const { user } = useAuth()
   const location = useLocation()
   const [scope, setScope] = useState<FeedScope>('all')
+
+  usePageMeta({ title: SITE_TITLE, path: '/' })
   // «أتابعهم» only exists for signed-in members; signing out falls back to «الأحدث».
   const active: FeedScope = scope === 'following' && !user ? 'all' : scope
 

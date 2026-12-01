@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { MouseEvent } from 'react'
 import {
   Cancel01Icon,
   ChevronLeftIcon,
@@ -49,6 +50,25 @@ import type { PostWithAuthor } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 const MAX_LENGTH = 4000
+
+/**
+ * Elements that keep their own behaviour: a press landing on one of them must
+ * not open the post. The verified badge is a tooltip trigger, and the action
+ * row and menus are buttons, so both stay inert to the row handler.
+ */
+const CARD_INTERACTIVE = [
+  'a',
+  'button',
+  'input',
+  'textarea',
+  'select',
+  'label',
+  'summary',
+  '[role="menuitem"]',
+  '[role="button"]',
+  '[data-slot="tooltip-trigger"]',
+  '[contenteditable="true"]',
+].join(',')
 
 export function PostCard({
   post,
@@ -120,6 +140,24 @@ export function PostCard({
   function cancelEditing() {
     setDraftContent(post.content)
     setEditing(false)
+  }
+
+  /**
+   * Clicking anywhere on the row opens the post — except on an interactive
+   * child, on the detail page itself, or once the press left a text selection
+   * behind: dragging across the body selects instead of navigating.
+   */
+  function handleCardClick(event: MouseEvent<HTMLElement>) {
+    if (detail || event.defaultPrevented || event.button !== 0) return
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+
+    const target = event.target as HTMLElement | null
+    if (target?.closest(CARD_INTERACTIVE)) return
+
+    const selection = window.getSelection()
+    if (selection && selection.toString().trim() !== '') return
+
+    navigate(`/p/${post.id}`)
   }
 
   function saveEditing() {
@@ -203,10 +241,11 @@ export function PostCard({
 
   return (
     <article
+      onClick={handleCardClick}
       className={cn(
         detail
           ? 'rounded-2xl border border-border bg-card p-4 sm:p-5'
-          : 'gutter-x py-5',
+          : 'gutter-x cursor-pointer py-5',
       )}
     >
       <div className="flex gap-3">

@@ -232,6 +232,19 @@ Rules that must hold:
 - Content: `text-[15px] leading-8` (`text-[16px]` on the detail page),
   `text-foreground/95`, `whitespace-pre-wrap break-words`, `dir="auto"`.
   **Text must stay selectable** — never wrap the body in a stretched link.
+- **The whole row opens the post.** In a list (`not detail`) a press anywhere on
+  the `article` navigates to `/p/:id` through one delegated `onClick`, and the
+  row carries `cursor-pointer`. It is delegation, not a stretched overlay link,
+  because the body must stay selectable:
+  - presses landing on `CARD_INTERACTIVE` keep their own behaviour — `a`,
+    `button`, `input`, `textarea`, `select`, `label`, `summary`,
+    `[role="menuitem"]`, `[role="button"]`, `[data-slot="tooltip-trigger"]`
+    (the verified badge) and `[contenteditable="true"]`;
+  - a drag that leaves a selection behind does not navigate, so text can still
+    be copied; modified presses (⌘/Ctrl/Shift/Alt) and non-primary buttons are
+    left to the browser (open in a new tab, etc.);
+  - the detail page passes `detail`, so pressing its body does nothing and the
+    card keeps the `rounded-2xl border bg-card` panel instead of the pointer.
 - Clamp long posts at `line-clamp-10` and show the "اقرأ المنشور كاملًا" link.
 - Hashtags render inline in the content (`PostContent` / `post-content.tsx`)
   in `text-tag` blue, exactly where the author typed them — no pills and no
@@ -644,6 +657,67 @@ Installable, offline shell, no new dependency:
 - `index.html` carries `rel="manifest"`, `apple-touch-icon` at 180, the
   apple-mobile-web-app metas and **two** `theme-color` metas (light `#ffffff`,
   dark `#0d0d0d`) selected by `prefers-color-scheme`.
+
+## Discoverability / SEO (approved)
+
+The app is a client-rendered SPA, so almost everything a crawler or a link
+preview needs has to be written per URL. Three pieces do that; they must agree.
+
+1. **Per-route metadata in the SPA** — `src/lib/meta.ts` is the single source of
+   truth (`SITE_TITLE`, `SITE_DESCRIPTION`, `DEFAULT_OG_IMAGE =
+   /og-default.png`, `excerpt`, `absoluteUrl`, `siteUrl`, `applyPageMeta`,
+   `postJsonLd` / `profileJsonLd` / `tagJsonLd`). Pages call
+   `usePageMeta(meta)` (`src/hooks/use-page-meta.ts`), which serialises the
+   values and applies them in one effect, replacing rather than stacking tags:
+   `<title>`, `description`, `robots`, `link[rel=canonical]`, `og:*`
+   (type/site_name/title/description/url/image/locale/`article:published_time`),
+   `twitter:*` and one `<script data-pootd="json-ld">` block. Passing `null`
+   while a post/profile is still loading intentionally leaves the server-rendered
+   head alone.
+   - Titles: home `SITE_TITLE`, `/explore` «استكشف — بوتد» (a live query becomes
+     ««term» — البحث في بوتد»), `/tags/:tag` «#tag — بوتد», post and profile
+     «الاسم (@username) — بوتد», then the not-found variants. Every title ends
+     with «— بوتد».
+   - Descriptions are `excerpt(...)` cuts (160 characters, word boundary, `…`).
+   - Post pages emit `DiscussionForumPosting` with author URL, dates, image and
+     like/comment `InteractionCounter`s; profiles emit `Person`; tags emit
+     `CollectionPage`.
+   - **Private surfaces are `noindex, nofollow`**: the `PrivatePage` wrapper in
+     `App.tsx` covers notifications, activity, settings, the 404 catch-all and
+     every auth screen (`/login`, `/signup`, `/verify`, `/reset`,
+     `/reset/password`). `/explore?q=` is `noindex` too — search result pages
+     must not be indexed. Missing posts/profiles are `noindex`.
+2. **Server-rendered head for the three public templates** — `api/og.js`
+   (Vercel function) answers `vercel.json`'s rewrites for `/p/:id`,
+   `/u/:username` and `/tags/:tag` *before* the filesystem handler: it loads
+   `index.html`, strips the shell's title/description/robots/og/twitter/canonical
+   tags, and injects the row's own. It mirrors `src/lib/meta.ts` (same title
+   shapes, same `excerpt` rule, same JSON-LD) — **change both together**. A
+   deleted post or unknown member gets a real `404` (with the site card); a
+   Supabase outage serves the untouched shell with `no-store` instead of a false
+   404. Responses are cached `s-maxage=300, stale-while-revalidate=600`.
+3. **Build-time artifacts** — the `pootd-seo` plugin in `vite.config.ts` writes
+   `dist/robots.txt` and `dist/sitemap.xml` in `closeBundle`, and makes the
+   shell's relative `og:image`/`twitter:image` absolute in `transformIndexHtml`.
+   - `robots.txt` allows everything, disallows the private paths above, and adds
+     `Sitemap: <origin>/sitemap.xml` when an origin is known.
+   - `sitemap.xml` is built from live Supabase rows: `/` and `/explore`, the
+     newest 1000 posts (with `lastmod` = `created_at`), up to 300 tags parsed
+     from those posts, and the top 500 profiles by `followers_count`. A failed
+     or missing Supabase degrades to the two static routes and logs a warning —
+     a sitemap is never worth failing a deploy over.
+   - The canonical origin comes from `PUBLIC_SITE_URL`, then `VITE_SITE_URL`,
+     then `VERCEL_PROJECT_PRODUCTION_URL`, then `VERCEL_URL`. **Without one,
+     no sitemap is written and robots has no `Sitemap:` line**, so set
+     `PUBLIC_SITE_URL=https://<domain>` in the Vercel project.
+   - No per-row HTML is prerendered at build time: the rewrites already answer
+     those URLs at runtime, so a build-time copy would be dead weight.
+- `public/og-default.png` is the 1200×630 site card (near-black, dot grid, the
+  pixel wordmark inverted to white, tagline «مجتمع الأمن السيبراني العربي»);
+  `index.html` declares its `og:image:width/height/alt`. Post and profile
+  previews override it with the post image or the avatar.
+- Do not add a canonical or `og:url` to `index.html`: non-prerendered routes
+  such as `/explore` share that shell and must not claim to be the homepage.
 
 ## Radii
 

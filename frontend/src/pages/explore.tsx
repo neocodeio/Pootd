@@ -28,6 +28,7 @@ import {
 import { flattenPages } from '@/lib/pagination'
 import { sanitizeSearchTerm } from '@/lib/validation'
 import { isVerified } from '@/lib/verified'
+import { usePageMeta } from '@/hooks/use-page-meta'
 
 type PostsQuery = ReturnType<typeof useSearchPosts>
 type ProfilesQuery = ReturnType<typeof useSearchProfiles>
@@ -67,6 +68,15 @@ export function ExplorePage() {
   const postsQuery = useSearchPosts(query)
   const profilesQuery = useSearchProfiles(query)
   const isSearching = postsQuery.isFetching || profilesQuery.isFetching
+
+  usePageMeta({
+    title: hasQuery ? `«${query}» — البحث في بوتد` : 'استكشف — بوتد',
+    description: hasQuery
+      ? `نتائج البحث عن «${query}» في منشورات وأعضاء بوتد.`
+      : 'استكشف أعضاء ووسوم ومنشورات مجتمع بوتد، وابحث في مواضيع الأمن السيبراني.',
+    path: hasQuery ? `/explore?q=${encodeURIComponent(query)}` : '/explore',
+    noindex: hasQuery,
+  })
 
   function apply(next: string) {
     setSearchParams(next ? { q: next } : {}, { replace: true })

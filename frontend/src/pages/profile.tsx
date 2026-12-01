@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tab, TabBar } from '@/components/ui/tab-bar'
 import { Tabs } from '@/components/ui/tabs'
 import { useAuth } from '@/hooks/use-auth'
+import { usePageMeta } from '@/hooks/use-page-meta'
 import {
   useBookmarkedPostIds,
   useBookmarkedPosts,
@@ -20,6 +21,7 @@ import {
   useUserPosts,
 } from '@/hooks/use-pootd'
 import { formatCount } from '@/lib/format'
+import { profileJsonLd, siteUrl } from '@/lib/meta'
 import { flattenPages } from '@/lib/pagination'
 
 type ProfileTab = 'posts' | 'likes' | 'saved'
@@ -70,6 +72,33 @@ export function ProfilePage() {
   const profileQuery = useProfile(username)
   const profile = profileQuery.data
   const isOwn = Boolean(user && profile && user.id === profile.id)
+
+  usePageMeta(
+    profile
+      ? {
+          title: `${profile.display_name} (@${profile.username}) — بوتد`,
+          description: profile.bio || `ملف @${profile.username} على بوتد.`,
+          path: `/u/${profile.username}`,
+          type: 'profile',
+          image: profile.avatar_url,
+          imageAlt: `صورة ${profile.display_name}`,
+          jsonLd: profileJsonLd({
+            displayName: profile.display_name,
+            username: profile.username,
+            bio: profile.bio,
+            avatarUrl: profile.avatar_url,
+            url: siteUrl(`/u/${profile.username}`),
+          }),
+        }
+      : profileQuery.isLoading
+        ? null
+        : {
+            title: 'العضو غير موجود — بوتد',
+            description: 'ربما تغيّر اسم المستخدم، أو أن الحساب غير موجود.',
+            path: `/u/${username ?? ''}`,
+            noindex: true,
+          },
+  )
   const postsQuery = useUserPosts(profile?.id)
   const likedPostsQuery = useLikedPosts(profile?.id)
   const statsQuery = useProfileStats(profile?.id)

@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePost, useBookmarkedPostIds, usePostLiked } from '@/hooks/use-pootd'
+import { usePageMeta } from '@/hooks/use-page-meta'
+import { postJsonLd, siteUrl } from '@/lib/meta'
 
 export function PostPage() {
   const { id } = useParams<{ id: string }>()
@@ -18,6 +20,40 @@ export function PostPage() {
   const bookmarkedIds = useBookmarkedPostIds(id ? [id] : [])
   const post = postQuery.data
   const scrolledFor = useRef<string | null>(null)
+
+  usePageMeta(
+    post
+      ? {
+          title: `${post.author.display_name} (@${post.author.username}) — بوتد`,
+          description: post.content,
+          path: `/p/${post.id}`,
+          type: 'article',
+          image: post.image_url || post.author.avatar_url,
+          imageAlt: post.image_url
+            ? `صورة مرفقة بمنشور ${post.author.display_name}`
+            : `صورة ${post.author.display_name} على بوتد`,
+          publishedTime: post.created_at,
+          jsonLd: postJsonLd({
+            content: post.content,
+            createdAt: post.created_at,
+            updatedAt: post.updated_at,
+            url: siteUrl(`/p/${post.id}`),
+            authorUrl: siteUrl(`/u/${post.author.username}`),
+            author: post.author,
+            image: post.image_url || post.author.avatar_url,
+            likeCount: post.like_count,
+            commentCount: post.comment_count,
+          }),
+        }
+      : postQuery.isLoading
+        ? null
+        : {
+            title: 'المنشور غير موجود — بوتد',
+            description: 'ربما حُذف المنشور، أو أن الرابط غير صحيح.',
+            path: `/p/${id ?? ''}`,
+            noindex: true,
+          },
+  )
 
   useEffect(() => {
     if (location.hash !== '#comments') {

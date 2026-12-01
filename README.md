@@ -205,6 +205,14 @@ Run from `backend/`:
   canonical domain so every `og:url`/`og:image` is absolute. On Netlify or
   Cloudflare Pages, port the handler to an edge function and mirror the three
   rewrites; an SPA fallback by itself does not add per-post meta.
+- The build writes `robots.txt` and `sitemap.xml` into `dist` and makes the
+  shell's `og:image` absolute. `PUBLIC_SITE_URL` is what turns that on: without a
+  canonical origin there is no `Sitemap:` line and no `sitemap.xml`. The sitemap
+  is generated from live Supabase rows at build time, so build with the same
+  `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` the app uses — and rebuild (or
+  redeploy) to refresh it.
+- `public/og-default.png` is the 1200×630 fallback card for the home, Explore and
+  tag pages; posts and profiles preview their own image.
 - Add the production domain to Supabase **Site URL** and **Redirect URLs**.
 - Deploy `backend/` to a Node host, set `APP_ORIGINS` to the frontend origin, and
   configure all backend environment variables.

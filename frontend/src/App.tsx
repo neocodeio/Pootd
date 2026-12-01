@@ -1,8 +1,10 @@
 import { lazy, Suspense, useEffect } from 'react'
+import type { ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider } from '@/hooks/use-auth'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
+import { usePageMeta } from '@/hooks/use-page-meta'
 import { useTheme } from '@/hooks/use-theme'
 import { AppShell } from '@/components/layout/app-shell'
 import { RequireAuth } from '@/components/require-auth'
@@ -82,6 +84,16 @@ function SearchRedirect() {
   return <Navigate to={{ pathname: '/explore', search }} replace />
 }
 
+/**
+ * Keeps a route out of search results and gives it its own title. Public pages
+ * set their metadata themselves, because theirs depends on loaded data.
+ */
+function PrivatePage({ title, children }: { title: string; children: ReactNode }) {
+  const { pathname } = useLocation()
+  usePageMeta({ title, path: pathname, noindex: true })
+  return <>{children}</>
+}
+
 function FullPageFallback() {
   return (
     <div className="flex min-h-svh items-center justify-center bg-background">
@@ -120,7 +132,9 @@ export default function App() {
                   path="notifications"
                   element={
                     <RequireAuth>
-                      <NotificationsPage />
+                      <PrivatePage title="الإشعارات — بوتد">
+                        <NotificationsPage />
+                      </PrivatePage>
                     </RequireAuth>
                   }
                 />
@@ -128,7 +142,9 @@ export default function App() {
                   path="activity"
                   element={
                     <RequireAuth>
-                      <ActivityPage />
+                      <PrivatePage title="لوحة النشاط — بوتد">
+                        <ActivityPage />
+                      </PrivatePage>
                     </RequireAuth>
                   }
                 />
@@ -139,17 +155,61 @@ export default function App() {
                   path="settings"
                   element={
                     <RequireAuth>
-                      <SettingsPage />
+                      <PrivatePage title="الإعدادات — بوتد">
+                        <SettingsPage />
+                      </PrivatePage>
                     </RequireAuth>
                   }
                 />
-                <Route path="*" element={<NotFoundPage />} />
+                <Route
+                  path="*"
+                  element={
+                    <PrivatePage title="الصفحة غير موجودة — بوتد">
+                      <NotFoundPage />
+                    </PrivatePage>
+                  }
+                />
               </Route>
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/signup" element={<SignupPage />} />
-              <Route path="/verify" element={<VerifyPage />} />
-              <Route path="/reset" element={<ResetPage />} />
-              <Route path="/reset/password" element={<ResetPasswordPage />} />
+              <Route
+                path="/login"
+                element={
+                  <PrivatePage title="تسجيل الدخول — بوتد">
+                    <LoginPage />
+                  </PrivatePage>
+                }
+              />
+              <Route
+                path="/signup"
+                element={
+                  <PrivatePage title="إنشاء حساب — بوتد">
+                    <SignupPage />
+                  </PrivatePage>
+                }
+              />
+              <Route
+                path="/verify"
+                element={
+                  <PrivatePage title="تأكيد البريد — بوتد">
+                    <VerifyPage />
+                  </PrivatePage>
+                }
+              />
+              <Route
+                path="/reset"
+                element={
+                  <PrivatePage title="استعادة كلمة المرور — بوتد">
+                    <ResetPage />
+                  </PrivatePage>
+                }
+              />
+              <Route
+                path="/reset/password"
+                element={
+                  <PrivatePage title="كلمة مرور جديدة — بوتد">
+                    <ResetPasswordPage />
+                  </PrivatePage>
+                }
+              />
             </Routes>
           </Suspense>
           <Toaster theme={resolvedTheme} position="bottom-center" />
