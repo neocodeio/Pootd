@@ -70,9 +70,38 @@
   }
 }
 
+/* Bolton Arabic — the product face, self-hosted from `public/fonts/bolton/`.
+   Only the three weights the UI actually uses are registered: 400, 500 and one
+   bold cut covering 600–700, so `font-semibold` is never synthesised. IBM Plex
+   Sans Arabic stays imported in `main.tsx` as the fallback for glyphs Bolton
+   does not carry and for the first paint while these load. */
+@font-face {
+  font-family: "Bolton Arabic";
+  src: url("/fonts/bolton/bolton-arabic-regular.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bolton Arabic";
+  src: url("/fonts/bolton/bolton-arabic-medium.otf") format("opentype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bolton Arabic";
+  src: url("/fonts/bolton/bolton-arabic-bold.otf") format("opentype");
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme inline {
-  --font-sans: "IBM Plex Sans Arabic", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-heading: "IBM Plex Sans Arabic", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Bolton Arabic", "IBM Plex Sans Arabic", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Bolton Arabic", "IBM Plex Sans Arabic", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
   --color-sidebar-ring: var(--sidebar-ring);

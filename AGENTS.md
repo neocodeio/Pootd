@@ -263,12 +263,18 @@ a single field:
 
 ## Typography
 
-- `--font-sans` and `--font-heading` are IBM Plex Sans Arabic. The font is
-  self-hosted: `src/main.tsx` imports the `@fontsource/ibm-plex-sans` (latin) and
+- `--font-sans` and `--font-heading` are **Bolton Arabic** (the owner's trial
+  set), self-hosted from `public/fonts/bolton/`: 400 regular, 500 medium, and
+  one bold cut registered as `font-weight: 600 700` so `font-semibold` is never
+  synthesised. The `@font-face` rules live at the top of `src/index.css` and the
+  three files are preloaded in `index.html`. The UI only uses those weights; the
+  other cuts in `frontend/Bolton_Arabic_Trial/` are not registered.
+- IBM Plex Sans Arabic is the fallback and stays self-hosted: `src/main.tsx`
+  imports the `@fontsource/ibm-plex-sans` (latin) and
   `@fontsource/ibm-plex-sans-arabic` (arabic) 400/500/600/700 stylesheets.
-  **Keep those imports**: without them the browser falls back to Segoe UI and
-  every Arabic glyph, width and height shifts away from the reference.
-  Do not add a Google Fonts `<link>` — it would double-load the family.
+  **Keep those imports**: without them a glyph Bolton lacks falls back to Segoe
+  UI and every Arabic width and height shifts. Do not add a Google Fonts
+  `<link>` — it would double-load the family.
 - Headings use `font-heading`; the feed title is `text-2xl font-bold
   tracking-tight`.
 
