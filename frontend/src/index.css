@@ -246,4 +246,29 @@
   .page-width {
     @apply mx-auto w-full max-w-2xl px-4 sm:px-6;
   }
+
+  /* The content column (`<main>`) owns the horizontal gutter (`px-4 sm:px-6`),
+     so a structural hairline inside it would stop short of the two vertical
+     side lines. A row that draws such a line takes `bleed-x` to pull itself
+     back out to those lines and `gutter-x` to keep its content on the same
+     grid. Always use the pair — `bleed-x` alone would let text touch the side
+     lines. For lists the bleed goes on the list and `gutter-x` on every row,
+     so the dividers themselves reach the lines. */
+  .bleed-x {
+    margin-inline: -1rem;
+  }
+
+  .gutter-x {
+    padding-inline: 1rem;
+  }
+
+  @media (min-width: 40rem) {
+    .bleed-x {
+      margin-inline: -1.5rem;
+    }
+
+    .gutter-x {
+      padding-inline: 1.5rem;
+    }
+  }
 }

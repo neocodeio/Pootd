@@ -53,7 +53,7 @@ export function Composer({ autoFocus = false }: { autoFocus?: boolean }) {
 
   if (loading) {
     return (
-      <div className="border-b border-border/70 py-4">
+      <div className="bleed-x gutter-x border-b border-border/70 py-4">
         <div className="flex gap-3">
           <Skeleton className="size-10 shrink-0 rounded-full" />
           <Skeleton className="h-24 flex-1 rounded-2xl" />
@@ -64,7 +64,7 @@ export function Composer({ autoFocus = false }: { autoFocus?: boolean }) {
 
   if (!user) {
     return (
-      <div className="border-b border-border/70 py-4">
+      <div className="bleed-x gutter-x border-b border-border/70 py-4">
         <div className="flex flex-col gap-3 rounded-2xl bg-secondary/40 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-sm font-semibold text-foreground">انضم إلى النقاش</p>
@@ -135,7 +135,7 @@ export function Composer({ autoFocus = false }: { autoFocus?: boolean }) {
   }
 
   return (
-    <div className="border-b border-border/70 py-4">
+    <div className="bleed-x gutter-x border-b border-border/70 py-4">
       <form
         id="compose"
         onSubmit={(event) => {

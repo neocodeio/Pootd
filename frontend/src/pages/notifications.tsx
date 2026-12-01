@@ -248,7 +248,7 @@ export function NotificationsPage() {
           onValueChange={(value) => setFilter(value as NotificationFilter)}
           className="mt-4"
         >
-          <TabBar className="w-full border-b border-border/70">
+          <TabBar className="bleed-x gutter-x border-b border-border/70">
             {NOTIFICATION_FILTERS.map((option) => (
               <Tab key={option.value} value={option.value} className="flex-1 justify-center">
                 {option.label}

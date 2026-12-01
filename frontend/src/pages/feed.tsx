@@ -52,7 +52,7 @@ export function FeedPage() {
 
   return (
     <div>
-      <header className="z-20 flex h-12 items-stretch gap-2 border-b border-border/70 lg:sticky lg:top-0 lg:bg-background/85 lg:backdrop-blur-xl">
+      <header className="bleed-x gutter-x z-20 flex h-12 items-stretch gap-2 border-b border-border/70 lg:sticky lg:top-0 lg:bg-background/85 lg:backdrop-blur-xl">
         <h1 className="sr-only">الرئيسية</h1>
 
         <Tabs

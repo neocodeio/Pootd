@@ -129,7 +129,7 @@ export function ProfilePage() {
       <ProfileHeader profile={profile} isOwn={isOwn} />
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as ProfileTab)}>
-        <TabBar className="w-full border-b border-border/70">
+        <TabBar className="bleed-x gutter-x border-b border-border/70">
           <Tab value="posts">
             المنشورات
             <span className="text-xs tabular-nums text-muted-foreground">

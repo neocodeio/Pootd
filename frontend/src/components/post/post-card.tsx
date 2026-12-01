@@ -206,7 +206,7 @@ export function PostCard({
       className={cn(
         detail
           ? 'rounded-2xl border border-border bg-card p-4 sm:p-5'
-          : 'py-5',
+          : 'gutter-x py-5',
       )}
     >
       <div className="flex gap-3">

@@ -15,7 +15,7 @@ const SHORT_LIST = 5
 
 function PostSkeleton() {
   return (
-    <div className="py-5">
+    <div className="gutter-x py-5">
       <div className="flex gap-3">
         <Skeleton className="size-11 shrink-0 rounded-full" />
         <div className="flex-1 space-y-2.5">
@@ -80,7 +80,7 @@ export function PostList({
 
   if (isLoading) {
     return (
-      <div className="divide-y divide-border/70">
+      <div className="bleed-x divide-y divide-border/70">
         {Array.from({ length: 4 }).map((_, index) => (
           <PostSkeleton key={index} />
         ))}
@@ -125,7 +125,7 @@ export function PostList({
 
   return (
     <div>
-      <div className="divide-y divide-border/70 [&>*+*]:mt-2">
+      <div className="bleed-x divide-y divide-border/70 [&>*+*]:mt-2">
         {visiblePosts.map((post) => (
           <PostCard
             key={post.id}
