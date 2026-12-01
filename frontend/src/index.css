@@ -276,6 +276,25 @@
     @apply mx-auto w-full max-w-2xl px-4 sm:px-6;
   }
 
+  /* The guest join card's decorative field: a 15px grid of 2px dots plus a
+     corner wash, both strictly monochrome (a mix of the current foreground) so
+     the card never leaves the black/white/gray palette. */
+  .join-dots {
+    background-image: radial-gradient(
+      color-mix(in oklab, var(--foreground) 12%, transparent) 1px,
+      transparent 1.2px
+    );
+    background-size: 15px 15px;
+  }
+
+  .join-wash {
+    background-image: radial-gradient(
+      85% 85% at 100% 0%,
+      color-mix(in oklab, var(--foreground) 5%, transparent),
+      transparent 72%
+    );
+  }
+
   /* The content column (`<main>`) owns the horizontal gutter (`px-4 sm:px-6`),
      so a structural hairline inside it would stop short of the two vertical
      side lines. A row that draws such a line takes `bleed-x` to pull itself

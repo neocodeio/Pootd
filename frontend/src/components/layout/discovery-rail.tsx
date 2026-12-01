@@ -1,30 +1,10 @@
 import { Search01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Link } from 'react-router-dom'
+import { JoinCard } from '@/components/join-card'
 import { TopUsers } from '@/components/profile/top-users'
 import { TrendingTags } from '@/components/trending-tags'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { useAuth } from '@/hooks/use-auth'
-
-function JoinCard() {
-  return (
-    <Card className="p-4">
-      <p className="text-sm font-semibold">انضم إلى النقاش</p>
-      <p className="mt-1 text-xs leading-6 text-muted-foreground">
-        أنشئ حسابك عشان تنشر، تعلّق، وتتابع أعضاء المجتمع.
-      </p>
-      <div className="mt-4 flex flex-col gap-2">
-        <Button asChild size="sm" className="rounded-full">
-          <Link to="/signup">إنشاء حساب</Link>
-        </Button>
-        <Button asChild variant="outline" size="sm" className="rounded-full">
-          <Link to="/login">تسجيل الدخول</Link>
-        </Button>
-      </div>
-    </Card>
-  )
-}
 
 /**
  * Desktop discovery column (wide screens only): the search entry point, what

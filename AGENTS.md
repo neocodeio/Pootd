@@ -180,6 +180,40 @@ timeline.
      squeezed; Explore keeps the labelled pill.
   3. **منشورات مميزة** — the `top` feed (most liked) through `PostList`.
 
+## Join card (approved)
+
+`components/join-card.tsx` is the guest call to action at the bottom of the
+discovery rail (rendered only when signed out, and the rail itself is `xl:`
+only). It replaced the old inline `Card` in `layout/discovery-rail.tsx`:
+
+- Shell: `<section aria-labelledby="join-card-title">` with `shrink-0`,
+  `rounded-[22px]`, `border border-border bg-card`, `overflow-hidden isolate`,
+  padding `p-5`, **no shadow**. The `shrink-0` is load-bearing: the rail is a
+  `h-svh` flex column with `overflow-y-auto`, and `overflow-hidden` zeroes the
+  card's automatic minimum height, so without it the card is squashed to a
+  fraction of its height and its content spills out.
+- Two decorative layers sit behind the content (`aria-hidden`,
+  `absolute inset-0`) and are defined in `src/index.css`: `.join-dots` is a
+  `15px` grid of `2px` dots at `12%` of `--foreground`, `.join-wash` is a
+  radial wash (`85% 85% at 100% 0%`, i.e. the top *start* corner in RTL) at
+  `5%`. Both are `color-mix` of the current foreground, so the card is
+  monochrome in both themes — never hard-code a gray here.
+- Typography: h2 `text-[17px] font-bold leading-7 tracking-tight`
+  («انضم إلى النقاش»), then `mt-2` description `text-sm leading-6
+  text-muted-foreground` («أنشئ حسابك عشان تشارك، تتعلم، وتتابع أحدث نشاطات
+  المجتمع.»). Right-aligned by the RTL document; no `text-right` needed.
+- Actions: `mt-5 flex flex-col gap-2` holding two full-width `h-10
+  rounded-full` buttons — primary «إنشاء حساب» → `/signup`, `outline`
+  «تسجيل الدخول» → `/login`. Only the stock `hover:bg-primary/90` /
+  `hover:bg-muted` hover; no transform, no icon, no shadow.
+- Measured at 1920×919 (dark): `270×234` — the rail's thin scrollbar takes
+  10px of the 280px column — radius `22px`, 1px hairline; gaps title→body `8`,
+  body→actions `20`, between the buttons `8`; buttons `228×40`. Light theme:
+  card `oklch(1 0 0)`, border `oklch(0.912 0 0)`, primary `oklch(0.145 0 0)`,
+  secondary white with the same hairline.
+- It is the last rail block, after «أبرز الأعضاء», so at a 919px-tall viewport
+  it sits below the fold and needs the rail's own scroll — that is intended.
+
 ## Post card anatomy (approved)
 
 ```
