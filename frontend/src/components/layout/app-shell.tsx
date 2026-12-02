@@ -69,7 +69,7 @@ export function AppShell() {
     <div className="flex min-h-svh flex-col bg-background">
       <MobileHeader />
 
-      <div className="mx-auto flex w-full max-w-[1280px] justify-center gap-6 px-4 sm:px-6 xl:gap-8">
+      <div className="mx-auto flex w-full max-w-[1280px] justify-center gap-6 px-0 lg:px-6 xl:gap-8">
         <Sidebar />
 
         <main className="min-w-0 w-full max-w-[640px] flex-1 border-s border-border/70 border-e border-border/70 px-4 pb-28 pt-4 sm:px-6 sm:pt-6 lg:pb-16">
