@@ -65,7 +65,7 @@ function SidebarComingSoon({ icon, label }: { icon: ReactNode; label: string }) 
       {icon}
       <span className="min-w-0 flex-1 truncate">{label}</span>
       <span className="shrink-0 rounded-full border border-border px-2.5 py-0.5 text-[11px] font-medium leading-4 text-muted-foreground">
-        قريبًا
+        قريب
       </span>
     </div>
   )
