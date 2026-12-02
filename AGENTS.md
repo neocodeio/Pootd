@@ -77,8 +77,8 @@ not "fix" them back without asking:
   row of three columns, in reading order start → end:
   1. **Start edge (right)** — `components/layout/sidebar.tsx` (`sticky top-0
      h-svh w-232px`): the wordmark + tagline, a vertical pill list
-     (الرئيسية / استكشف / نشاطي / ملفي / الإشعارات / الإعدادات — the latter
-     only for signed-in members), then the «أنشئ منشور» primary pill, the
+     (الرئيسية / استكشف / نشاطي / ملفي / الإشعارات / الرسائل / الإعدادات — the
+     latter only for signed-in members), then the «أنشئ منشور» primary pill, the
      account menu (its name carries the verified/founder mark, see «Verified
      badge») or the login pill at the start edge, the theme toggle at the **end
      edge** of that row (the far left, `flex-1` account + `shrink-0` toggle) and
@@ -92,6 +92,15 @@ not "fix" them back without asking:
   Below `lg` the compact mobile header and the bottom bar replace the side
   columns. Nothing renders in the old fixed desktop header any more; the bottom
   of the sidebar carries the footer line.
+
+  `الرسائل` is a **coming-soon row**, not a destination: signed-in members see it
+  between الإشعارات and الإعدادات, rendered by `SidebarComingSoon` as a plain
+  `div` (no link, not focusable, `aria-disabled="true"`, same `h-11` pill
+  geometry, muted text, no hover) with a trailing `rounded-full border
+  border-border px-2.5 py-0.5 text-[11px] font-medium` «قريبًا» pill at the end
+  edge. Guests never see it and the mobile bar is untouched. When messaging
+  ships, turn the row into a `SidebarLink` and drop the pill — do not route the
+  current row anywhere.
 
 ## Reference layout (approved)
 

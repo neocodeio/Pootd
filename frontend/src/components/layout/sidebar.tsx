@@ -3,6 +3,7 @@ import {
   ChartAnalysisIcon,
   DiscoverCircleIcon,
   Home03Icon,
+  Mail01Icon,
   Notification01Icon,
   PencilEdit02Icon,
   Settings01Icon,
@@ -48,6 +49,25 @@ function SidebarLink({
       <span className="min-w-0 flex-1 truncate">{children}</span>
       {trailing ? <span className="shrink-0">{trailing}</span> : null}
     </NavLink>
+  )
+}
+
+/**
+ * A destination that does not exist yet: the row keeps the nav geometry but is
+ * not a link and is not focusable, and a «قريبًا» pill marks it as upcoming.
+ */
+function SidebarComingSoon({ icon, label }: { icon: ReactNode; label: string }) {
+  return (
+    <div
+      aria-disabled="true"
+      className="flex h-11 cursor-default items-center gap-3 rounded-full px-4 text-sm font-medium text-muted-foreground"
+    >
+      {icon}
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <span className="shrink-0 rounded-full border border-border px-2.5 py-0.5 text-[11px] font-medium leading-4 text-muted-foreground">
+        قريبًا
+      </span>
+    </div>
   )
 }
 
@@ -111,6 +131,12 @@ export function Sidebar() {
           </SidebarLink>
         ) : null}
         {user ? <SidebarNotifications /> : null}
+        {user ? (
+          <SidebarComingSoon
+            icon={<HugeiconsIcon icon={Mail01Icon} className="size-5" />}
+            label="الرسائل"
+          />
+        ) : null}
         {user ? (
           <SidebarLink
             to="/settings"
