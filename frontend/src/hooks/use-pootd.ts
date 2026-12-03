@@ -26,6 +26,12 @@ import {
   searchProfiles,
 } from '@/lib/api'
 import { queryKeys } from '@/lib/query-keys'
+import {
+  getConversation,
+  getConversations,
+  getMessages,
+  getUnreadMessageCount,
+} from '@/lib/messages'
 import type { Cursor, SortOption } from '@/lib/types'
 import { useAuth } from './use-auth'
 
@@ -333,6 +339,57 @@ export function useUnreadNotificationCount() {
     queryKey: queryKeys.notificationsUnread(user?.id ?? 'anon', mutedKey),
     queryFn: () => getUnreadNotificationCount(user?.id ?? '', mutedIds.data ?? []),
     enabled: ready,
+    staleTime: 15_000,
+    refetchInterval: 60_000,
+  })
+}
+
+export function useConversations() {
+  const { user } = useAuth()
+
+  return useQuery({
+    queryKey: queryKeys.conversations(user?.id ?? 'anon'),
+    queryFn: getConversations,
+    enabled: Boolean(user),
+    staleTime: 15_000,
+    // Realtime keeps this live; the interval is the fallback for a dropped
+    // socket, matching the unread notification count.
+    refetchInterval: 60_000,
+  })
+}
+
+export function useConversation(conversationId: string | undefined) {
+  const { user } = useAuth()
+
+  return useQuery({
+    queryKey: queryKeys.conversation(user?.id ?? 'anon', conversationId ?? ''),
+    queryFn: () => getConversation(conversationId ?? ''),
+    enabled: Boolean(user) && Boolean(conversationId),
+    staleTime: 15_000,
+  })
+}
+
+export function useMessages(conversationId: string | undefined) {
+  const { user } = useAuth()
+
+  return useInfiniteQuery({
+    queryKey: queryKeys.messages(user?.id ?? 'anon', conversationId ?? ''),
+    queryFn: ({ pageParam }) =>
+      getMessages(conversationId ?? '', { cursor: pageParam }),
+    initialPageParam: null as Cursor | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    enabled: Boolean(user) && Boolean(conversationId),
+    staleTime: 10_000,
+  })
+}
+
+export function useUnreadMessageCount() {
+  const { user } = useAuth()
+
+  return useQuery({
+    queryKey: queryKeys.messagesUnread(user?.id ?? 'anon'),
+    queryFn: getUnreadMessageCount,
+    enabled: Boolean(user),
     staleTime: 15_000,
     refetchInterval: 60_000,
   })

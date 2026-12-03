@@ -4,6 +4,7 @@ import {
   likesSummary,
   matchesFilter,
   notificationHref,
+  notificationText,
 } from './notifications'
 import type { Notification, NotificationType, Profile } from './types'
 
@@ -36,6 +37,7 @@ function notification(
     actor?: string
     postId?: string | null
     commentId?: string | null
+    conversationId?: string | null
     read?: boolean
     createdAt?: string
   } = {},
@@ -45,6 +47,7 @@ function notification(
     type,
     post_id: 'postId' in options ? (options.postId ?? null) : 'post-1',
     comment_id: options.commentId ?? null,
+    conversation_id: options.conversationId ?? null,
     read_at: options.read ? '2026-01-02T00:00:00.000Z' : null,
     created_at: options.createdAt ?? '2026-01-03T00:00:00.000Z',
     actor: profile(options.actor ?? 'amin'),
@@ -53,7 +56,14 @@ function notification(
 
 describe('matchesFilter', () => {
   it('keeps everything under الكل', () => {
-    for (const type of ['like', 'comment', 'follow', 'mention', 'reply'] as const) {
+    for (const type of [
+      'like',
+      'comment',
+      'follow',
+      'mention',
+      'reply',
+      'message',
+    ] as const) {
       expect(matchesFilter(notification('n', type), 'all')).toBe(true)
     }
   })
@@ -173,5 +183,35 @@ describe('notificationHref', () => {
   it('links like and follow-free mentions to the post', () => {
     expect(notificationHref(notification('n', 'like'))).toBe('/p/post-1')
     expect(notificationHref(notification('n', 'mention'))).toBe('/p/post-1')
+  })
+
+  it('links a message notification to its conversation', () => {
+    expect(
+      notificationHref(
+        notification('n', 'message', {
+          postId: null,
+          conversationId: 'conv-1',
+        }),
+      ),
+    ).toBe('/messages/conv-1')
+  })
+})
+
+describe('message notifications', () => {
+  it('only live under الكل', () => {
+    const message = notification('n', 'message', {
+      postId: null,
+      conversationId: 'conv-1',
+    })
+
+    expect(matchesFilter(message, 'mentions')).toBe(false)
+    expect(matchesFilter(message, 'follows')).toBe(false)
+    expect(matchesFilter(message, 'likes')).toBe(false)
+  })
+
+  it('read as an incoming message', () => {
+    expect(notificationText(notification('n', 'message'))).toBe(
+      'أرسل لك رسالة',
+    )
   })
 })

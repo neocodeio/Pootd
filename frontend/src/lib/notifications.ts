@@ -110,12 +110,18 @@ export function notificationText(notification: Notification): string {
       return 'رد على تعليقك'
     case 'mention':
       return notification.comment_id ? 'ذكرك في تعليق' : 'ذكرك في منشور'
+    case 'message':
+      return 'أرسل لك رسالة'
     default:
       return 'علّق على منشورك'
   }
 }
 
 export function notificationHref(notification: Notification): string {
+  if (notification.type === 'message' && notification.conversation_id) {
+    return `/messages/${notification.conversation_id}`
+  }
+
   if (!notification.post_id) return `/u/${notification.actor.username}`
 
   const showComments =

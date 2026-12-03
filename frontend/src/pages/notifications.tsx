@@ -157,7 +157,8 @@ function LikesRow({
 const EMPTY_COPY: Record<NotificationFilter, { title: string; description: string }> = {
   all: {
     title: 'ما فيه إشعارات بعد',
-    description: 'لما أحد يعجب بمنشوراتك أو يعلّق عليها أو يذكرك، يظهر هنا.',
+    description:
+      'لما أحد يعجب بمنشوراتك أو يعلّق عليها أو يذكرك أو يرسل لك رسالة، يظهر هنا.',
   },
   mentions: {
     title: 'ما فيه إشارات',
@@ -223,7 +224,7 @@ export function NotificationsPage() {
               الإشعارات
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              الإعجابات والتعليقات والردود والإشارات، وكل من يتبعك.
+              الإعجابات والتعليقات والردود والإشارات، وكل من يتبعك، والرسائل.
             </p>
           </div>
           {unreadCount > 0 ? (

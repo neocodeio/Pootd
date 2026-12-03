@@ -84,8 +84,9 @@ not "fix" them back without asking:
      edge** of that row (the far left, `flex-1` account + `shrink-0` toggle) and
      the footer line.
   2. **Middle** — the content column (`max-w-[640px]`), where the feed, dashboard,
-     profile, post, explore, activity and settings pages render. Feed headers are
-     sticky bars (`lg:top-0`) with the underline tab strip and a search shortcut.
+     profile, post, explore, activity, messages and settings pages render. Feed
+     headers are sticky bars (`lg:top-0`) with the underline tab strip and a
+     search shortcut.
   3. **End edge (left)** — `components/layout/discovery-rail.tsx` (`xl:` only,
      `w-280px`), sticky: the search entry, «الرائج الآن», «أبرز الأعضاء», and the
      guest join card.
@@ -93,14 +94,11 @@ not "fix" them back without asking:
   columns. Nothing renders in the old fixed desktop header any more; the bottom
   of the sidebar carries the footer line.
 
-  `الرسائل` is a **coming-soon row**, not a destination: signed-in members see it
-  between الإشعارات and الإعدادات, rendered by `SidebarComingSoon` as a plain
-  `div` (no link, not focusable, `aria-disabled="true"`, same `h-11` pill
-  geometry, muted text, no hover) with a trailing `rounded-full border
-  border-border px-2.5 py-0.5 text-[11px] font-medium` «قريبًا» pill at the end
-  edge. Guests never see it and the mobile bar is untouched. When messaging
-  ships, turn the row into a `SidebarLink` and drop the pill — do not route the
-  current row anywhere.
+  `الرسائل` is a **real destination**: signed-in members see it between
+  الإشعارات and الإعدادات as a normal `SidebarLink` to `/messages`, with the
+  same monochrome unread badge as الإشعارات (never `--like` red). Guests never
+  see the row. The mobile header carries an inbox shortcut with the same badge
+  (next to the notification bell) and the mobile bar stays five cells.
 
 ## Reference layout (approved)
 
@@ -591,6 +589,66 @@ newest position and the row shows up to three stacked avatars (`-ms-2`,
 group marks every like in it read in one request (`markNotificationsRead`);
 single rows still mark themselves. Muted actors never reach the page or the
 unread badge — the queries filter `actor_id` server-side.
+
+## Direct messages (approved)
+
+`/messages` is the inbox and `/messages/:id` is one thread, both `RequireAuth` +
+`PrivatePage` (noindex). They render in the normal content column — a
+single-column chat, not a two-pane layout, so the three-column shell is intact.
+
+- Inbox (`pages/messages.tsx`): title «الرسائل», subtitle «محادثاتك الخاصة مع
+  أعضاء المجتمع.» and a compact primary «محادثة جديدة» pill. Threads are one
+  `Card` with `divide-y` rows: peer avatar, name + verified badge, `timeAgo`,
+  and a `messagePreview` line (`أنت:` prefix on your own last message), with a
+  monochrome unread count pill on the end edge. Empty state «ما فيه محادثات بعد».
+- Thread (`pages/conversation.tsx`): header with back arrow (RTL → right), peer
+  avatar/name/@username linking to the profile. It is sticky on every breakpoint
+  (`sticky top-16 … lg:top-0`, `bg-background/85 backdrop-blur-xl`) so the peer
+  stays visible while the thread scrolls under the mobile app header. Messages
+  are document-flow bubbles, not an inner scroll box: incoming `bg-secondary`,
+  outgoing `bg-primary text-primary-foreground`, both `rounded-2xl`,
+  `text-[15px] leading-8`, `whitespace-pre-wrap break-words dir="auto"`; day
+  separators use `messageDayLabel` (اليوم / أمس / date) and the last bubble of a
+  run carries `formatMessageTime`. `mergeMessagePages` flips the newest-first
+  pages and drops boundary duplicates; «عرض الرسائل الأقدم» loads older messages.
+  The thread column is `flex flex-col justify-end`, so a short thread sits on the
+  composer instead of floating at the top, and the end-of-thread anchor carries
+  `scroll-mb-[calc(4.625rem+env(safe-area-inset-bottom))] lg:scroll-mb-0` (the
+  measured 74px mobile bar) so the auto-scroll stops with the newest bubble
+  clear of the composer.
+- Composer: `Textarea` in a `rounded-2xl border bg-card` field, Enter sends,
+  Shift+Enter newline, `size-10 rounded-full` primary `SentIcon` button, the
+  `0/4000` counter, and a sticky footer above the mobile bar
+  (`bottom-[calc(4.625rem+env(safe-area-inset-bottom))]`, `lg:bottom-0`). Sending
+  clears the draft and scrolls to the bottom once the refreshed page contains
+  the new bubble (`scrollToBottom` ref consumed by the `messages.length`
+  effect); opening the thread also scrolls to the bottom and marks it read.
+- `NewConversationDialog` searches from two characters (`searchProfiles`,
+  debounced 300ms) and otherwise lists `useTopProfiles(8)`; self and muted
+  members are filtered. Choosing a member calls `start_conversation` and opens
+  the thread.
+- Entry points: the sidebar الرسائل row, the mobile-header `MessageBell`
+  envelope, the account menu, and «إرسال رسالة» in someone else's profile ⋯
+  menu (never on your own profile).
+- Data lives in `backend/supabase/migrations/0022_messages.sql`:
+  `conversations` (canonical `user_a < user_b` pair, per-side last-read
+  timestamps, `last_message_at`) and `messages` (1–4000 chars, 60 per 5
+  minutes). RPCs: `start_conversation`, `get_conversations`,
+  `get_conversation`, `get_unread_message_count`,
+  `mark_conversation_read`. Writes go through RLS; the RPCs are granted to
+  `authenticated` only.
+- Notifications: every message upserts one `message` notification per
+  (recipient, actor, conversation) — the row is bumped and reset to unread
+  instead of stacking. It appears under الكل (no new tab), reads «أرسل لك
+  رسالة» and links to `/messages/:conversation_id`; `mark_conversation_read`
+  clears it. The bell/sidebar unread count includes messages.
+- Realtime: `conversations` + `messages` are in `supabase_realtime`; the global
+  `useRealtimeSync` subscription invalidates the `['messages']` prefix, and the
+  visibility/resync path includes it. The unread count also refetches every
+  60s as a fallback.
+- `lib/messages.ts` holds the API and pure helpers (`messagePreview`,
+  `messageDayLabel`, `formatMessageTime`, `groupMessagesByDay`,
+  `mergeMessagePages`) with `messages.test.ts`.
 
 ## Mutes (approved)
 

@@ -4,6 +4,7 @@ import {
   Calendar01Icon,
   Link04Icon,
   Location01Icon,
+  MailSend01Icon,
   MoreHorizontalIcon,
   Settings01Icon,
   Share08Icon,
@@ -11,7 +12,7 @@ import {
   ZoomInIcon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { ImagePreview } from '@/components/image-preview'
 import { ExpertiseDialog } from '@/components/profile/expertise-dialog'
@@ -28,6 +29,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAuth } from '@/hooks/use-auth'
+import { useStartConversation } from '@/hooks/use-mutations'
 import { hasExpertise } from '@/lib/expertise'
 import { formatCount, formatJoined, safeHostname } from '@/lib/format'
 import { parseSocialLinks, SOCIAL_PLATFORMS } from '@/lib/social'
@@ -77,6 +79,8 @@ export function ProfileHeader({
 }) {
   const [preview, setPreview] = useState<{ src: string; alt: string } | null>(null)
   const { user } = useAuth()
+  const navigate = useNavigate()
+  const startConversation = useStartConversation()
   const [list, setList] = useState<{ kind: 'followers' | 'following'; open: boolean } | null>(null)
   const [expertiseOpen, setExpertiseOpen] = useState(false)
   // Counters come from the profile row (maintained by database triggers), so
@@ -90,6 +94,13 @@ export function ProfileHeader({
 
   function profileUrl() {
     return `${window.location.origin}/u/${profile.username}`
+  }
+
+  function messageProfile() {
+    startConversation.mutate(profile.id, {
+      onSuccess: (conversationId) => navigate(`/messages/${conversationId}`),
+      onError: (error) => toast.error(error.message),
+    })
   }
 
   async function copyProfileLink() {
@@ -218,6 +229,15 @@ export function ProfileHeader({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
+              {user && !isOwn ? (
+                <DropdownMenuItem
+                  disabled={startConversation.isPending}
+                  onSelect={messageProfile}
+                >
+                  <HugeiconsIcon icon={MailSend01Icon} />
+                  إرسال رسالة
+                </DropdownMenuItem>
+              ) : null}
               <DropdownMenuItem onSelect={() => void shareProfile()}>
                 <HugeiconsIcon icon={Share08Icon} />
                 مشاركة الملف

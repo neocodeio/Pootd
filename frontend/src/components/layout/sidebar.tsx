@@ -16,7 +16,10 @@ import { ThemeToggle } from '@/components/theme-toggle'
 import { UserMenu } from '@/components/layout/user-menu'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/use-auth'
-import { useUnreadNotificationCount } from '@/hooks/use-pootd'
+import {
+  useUnreadMessageCount,
+  useUnreadNotificationCount,
+} from '@/hooks/use-pootd'
 import { cn } from '@/lib/utils'
 
 const currentYear = new Date().getFullYear()
@@ -53,21 +56,27 @@ function SidebarLink({
 }
 
 /**
- * A destination that does not exist yet: the row keeps the nav geometry but is
- * not a link and is not focusable, and a «قريبًا» pill marks it as upcoming.
+ * Inbox row with the same unread badge geometry as notifications. Realtime
+ * keeps the number live; the hook's interval is the fallback.
  */
-function SidebarComingSoon({ icon, label }: { icon: ReactNode; label: string }) {
+function SidebarMessages() {
+  const unread = useUnreadMessageCount()
+  const count = unread.data ?? 0
+
   return (
-    <div
-      aria-disabled="true"
-      className="flex h-11 cursor-default items-center gap-3 rounded-full px-4 text-sm font-medium text-muted-foreground"
+    <SidebarLink
+      to="/messages"
+      icon={<HugeiconsIcon icon={Mail01Icon} className="size-5" />}
+      trailing={
+        count > 0 ? (
+          <span className="flex min-w-5 items-center justify-center rounded-full bg-foreground px-1.5 text-[10px] font-semibold leading-5 text-background tabular-nums">
+            {count > 9 ? '9+' : count}
+          </span>
+        ) : undefined
+      }
     >
-      {icon}
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-      <span className="shrink-0 rounded-full border border-border px-2.5 py-0.5 text-[11px] font-medium leading-4 text-muted-foreground">
-        قريب
-      </span>
-    </div>
+      الرسائل
+    </SidebarLink>
   )
 }
 
@@ -131,12 +140,7 @@ export function Sidebar() {
           </SidebarLink>
         ) : null}
         {user ? <SidebarNotifications /> : null}
-        {user ? (
-          <SidebarComingSoon
-            icon={<HugeiconsIcon icon={Mail01Icon} className="size-5" />}
-            label="الرسائل"
-          />
-        ) : null}
+        {user ? <SidebarMessages /> : null}
         {user ? (
           <SidebarLink
             to="/settings"

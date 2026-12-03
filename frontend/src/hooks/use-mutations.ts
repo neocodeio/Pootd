@@ -25,6 +25,11 @@ import {
   uploadPostImage,
 } from '@/lib/api'
 import { queryKeys } from '@/lib/query-keys'
+import {
+  markConversationRead,
+  sendMessage,
+  startConversation,
+} from '@/lib/messages'
 import { supabase } from '@/lib/supabase'
 import type { Page, PostWithAuthor, ProfileUpdate, ReportInput } from '@/lib/types'
 import { useAuth } from './use-auth'
@@ -524,6 +529,49 @@ export function useRemoveCover() {
       queryClient.invalidateQueries({ queryKey: ['comments'] })
       queryClient.invalidateQueries({ queryKey: ['user-posts'] })
       queryClient.invalidateQueries({ queryKey: ['liked-posts'] })
+    },
+  })
+}
+
+export function useStartConversation() {
+  const { user } = useAuth()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (otherId: string) => {
+      if (!user) throw new Error('سجّل دخولك أولًا لبدء محادثة.')
+      return startConversation(otherId)
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['messages'] })
+    },
+  })
+}
+
+export function useSendMessage(conversationId: string) {
+  const { user } = useAuth()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (content: string) => {
+      if (!user) throw new Error('سجّل دخولك أولًا لإرسال رسالة.')
+      return sendMessage(conversationId, user.id, content)
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['messages'] })
+    },
+  })
+}
+
+export function useMarkConversationRead() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (conversationId: string) => markConversationRead(conversationId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['messages'] })
+      queryClient.invalidateQueries({ queryKey: ['notifications'] })
+      queryClient.invalidateQueries({ queryKey: ['notifications-unread'] })
     },
   })
 }

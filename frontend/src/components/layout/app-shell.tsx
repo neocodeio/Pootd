@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { Link, Outlet } from 'react-router-dom'
 import { Brand } from '@/components/brand'
 import { DiscoveryRail } from '@/components/layout/discovery-rail'
+import { MessageBell } from '@/components/layout/message-bell'
 import { MobileNav } from '@/components/layout/mobile-nav'
 import { NotificationBell } from '@/components/layout/notification-bell'
 import { Sidebar } from '@/components/layout/sidebar'
@@ -26,6 +27,7 @@ function MobileHeader() {
       <Brand variant="compact" />
       <div className="flex items-center gap-2">
         <ThemeToggle />
+        <MessageBell />
         <NotificationBell />
         {loading ? (
           <Skeleton className="size-9 rounded-full" />

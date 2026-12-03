@@ -904,7 +904,7 @@ export async function getNotifications(
   let query = supabase
     .from('notifications')
     .select(
-      'id, type, post_id, comment_id, read_at, created_at, actor:profiles!notifications_actor_id_fkey(*)',
+      'id, type, post_id, comment_id, conversation_id, read_at, created_at, actor:profiles!notifications_actor_id_fkey(*)',
     )
     .eq('recipient_id', userId)
     .limit(limit + 1)

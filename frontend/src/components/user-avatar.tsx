@@ -3,12 +3,15 @@ import { initials } from '@/lib/format'
 import type { Profile } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
+/** The three fields an avatar needs, so conversation peers work too. */
+export type AvatarProfile = Pick<Profile, 'display_name' | 'username' | 'avatar_url'>
+
 export function UserAvatar({
   profile,
   name,
   className,
 }: {
-  profile?: Profile | null
+  profile?: AvatarProfile | null
   name?: string
   className?: string
 }) {

@@ -28,5 +28,11 @@ export const queryKeys = {
   mutedProfiles: (userId: string) => ['mutes', userId, 'profiles'] as const,
   follows: (userId: string, kind: 'followers' | 'following') => ['follows', userId, kind] as const,
   followsState: (userId: string, targetUserId: string) => ['follows', userId, 'state', targetUserId] as const,
+  conversations: (userId: string) => ['messages', userId, 'conversations'] as const,
+  conversation: (userId: string, conversationId: string) =>
+    ['messages', userId, 'conversation', conversationId] as const,
+  messages: (userId: string, conversationId: string) =>
+    ['messages', userId, 'thread', conversationId] as const,
+  messagesUnread: (userId: string) => ['messages', userId, 'unread'] as const,
 }
 

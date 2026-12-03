@@ -55,6 +55,16 @@ const ActivityPage = lazy(() =>
     default: module.ActivityPage,
   })),
 )
+const MessagesPage = lazy(() =>
+  import('@/pages/messages').then((module) => ({
+    default: module.MessagesPage,
+  })),
+)
+const ConversationPage = lazy(() =>
+  import('@/pages/conversation').then((module) => ({
+    default: module.ConversationPage,
+  })),
+)
 const ResetPage = lazy(() =>
   import('@/pages/reset').then((module) => ({ default: module.ResetPage })),
 )
@@ -144,6 +154,26 @@ export default function App() {
                     <RequireAuth>
                       <PrivatePage title="لوحة النشاط — بوتد">
                         <ActivityPage />
+                      </PrivatePage>
+                    </RequireAuth>
+                  }
+                />
+                <Route
+                  path="messages"
+                  element={
+                    <RequireAuth>
+                      <PrivatePage title="الرسائل — بوتد">
+                        <MessagesPage />
+                      </PrivatePage>
+                    </RequireAuth>
+                  }
+                />
+                <Route
+                  path="messages/:id"
+                  element={
+                    <RequireAuth>
+                      <PrivatePage title="محادثة — بوتد">
+                        <ConversationPage />
                       </PrivatePage>
                     </RequireAuth>
                   }

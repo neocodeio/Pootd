@@ -24,16 +24,44 @@ export interface ReportInput {
 
 export type ReportReason = 'spam' | 'harassment' | 'malicious_link' | 'other'
 
-export type NotificationType = 'like' | 'comment' | 'follow' | 'mention' | 'reply'
+export type NotificationType =
+  | 'like'
+  | 'comment'
+  | 'follow'
+  | 'mention'
+  | 'reply'
+  | 'message'
 
 export interface Notification {
   id: string
   type: NotificationType
   post_id: string | null
   comment_id: string | null
+  conversation_id: string | null
   read_at: string | null
   created_at: string
   actor: Profile
+}
+
+/** A private thread between two members, as returned by `get_conversations`. */
+export interface ConversationSummary {
+  conversation_id: string
+  peer_id: string
+  peer_username: string
+  peer_display_name: string
+  peer_avatar_url: string
+  last_message: string | null
+  last_message_at: string
+  last_sender_id: string | null
+  unread_count: number
+}
+
+export interface Message {
+  id: string
+  conversation_id: string
+  sender_id: string
+  content: string
+  created_at: string
 }
 
 export type SocialPlatform =

@@ -189,6 +189,7 @@ function resyncQueries(queryClient: QueryClient): void {
     ['post-liked'],
     ['notifications'],
     ['notifications-unread'],
+    ['messages'],
     ['follows'],
     ['profile'],
     ['profile-stats'],
@@ -217,6 +218,7 @@ export function useRealtimeSync(): void {
     let notificationTimer: number | undefined
     let likeTimer: number | undefined
     let followsTimer: number | undefined
+    let messagesTimer: number | undefined
 
     // Marking all notifications read emits one update per row and a like
     // changes its post and the notification together; coalesce the bursts.
@@ -250,6 +252,17 @@ export function useRealtimeSync(): void {
       likeTimer = window.setTimeout(
         () => refreshOwnLikes(queryClient, userId),
         250,
+      )
+    }
+
+    // A message touches its thread, the inbox ordering, the unread badge and a
+    // notification. One invalidation of the `messages` prefix refreshes them
+    // all; the burst is coalesced because sending also fires realtime events.
+    const scheduleMessagesRefresh = () => {
+      window.clearTimeout(messagesTimer)
+      messagesTimer = window.setTimeout(
+        () => queryClient.invalidateQueries({ queryKey: ['messages'] }),
+        120,
       )
     }
 
@@ -314,6 +327,19 @@ export function useRealtimeSync(): void {
           { event: '*', schema: 'public', table: 'follows' },
           () => scheduleFollowsRefresh(),
         )
+        // RLS already limits these events to threads the member belongs to.
+        // Deletes carry no old columns, so no client-side filter is possible;
+        // any visible message or thread change simply refreshes the prefix.
+        .on<{ id: string }>(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'messages' },
+          () => scheduleMessagesRefresh(),
+        )
+        .on<{ id: string }>(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'conversations' },
+          () => scheduleMessagesRefresh(),
+        )
     }
 
     channel.subscribe((status) => {
@@ -331,6 +357,7 @@ export function useRealtimeSync(): void {
       window.clearTimeout(notificationTimer)
       window.clearTimeout(likeTimer)
       window.clearTimeout(followsTimer)
+      window.clearTimeout(messagesTimer)
       document.removeEventListener('visibilitychange', onVisible)
       void supabase.removeChannel(channel)
     }
