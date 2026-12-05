@@ -4,21 +4,37 @@ import { Loading03Icon, ShieldCheckIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { OtpInput } from '@/components/auth/otp-input'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { OtpApiError, resendOtp, verifyEmailOtp } from '@/lib/otp-api'
+import {
+  changeSignupEmail,
+  OtpApiError,
+  resendOtp,
+  verifyEmailOtp,
+} from '@/lib/otp-api'
+import { isEmail } from '@/lib/validation'
 
 interface OtpVerificationProps {
   email: string
   userId?: string
+  /** Signed token from signup; without it the page asks for the password. */
+  emailChangeToken?: string
   initialResendAfterSeconds?: number
   onVerified: (userId: string) => void | Promise<void>
+  onEmailChanged?: (result: {
+    email: string
+    emailChangeToken: string
+    resendAfterSeconds: number
+  }) => void
 }
 
 export function OtpVerification({
   email,
   userId,
+  emailChangeToken = '',
   initialResendAfterSeconds = 60,
   onVerified,
+  onEmailChanged,
 }: OtpVerificationProps) {
   const [code, setCode] = useState('')
   const [invalidCode, setInvalidCode] = useState(false)
@@ -28,6 +44,12 @@ export function OtpVerification({
   const [pending, setPending] = useState(false)
   const [resending, setResending] = useState(false)
   const [resendIn, setResendIn] = useState(initialResendAfterSeconds)
+
+  const [editingEmail, setEditingEmail] = useState(false)
+  const [nextEmail, setNextEmail] = useState(email)
+  const [password, setPassword] = useState('')
+  const [emailError, setEmailError] = useState('')
+  const [changingEmail, setChangingEmail] = useState(false)
 
   useEffect(() => {
     if (resendIn <= 0) return
@@ -99,6 +121,56 @@ export function OtpVerification({
     }
   }
 
+  async function handleEmailChange(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setEmailError('')
+    setError('')
+    setNotice('')
+
+    const cleanEmail = nextEmail.trim()
+
+    if (!isEmail(cleanEmail)) {
+      setEmailError('أدخل بريدًا إلكترونيًا صحيحًا.')
+      return
+    }
+
+    if (cleanEmail.toLowerCase() === email.trim().toLowerCase()) {
+      setEmailError('هذا نفس البريد الحالي. اكتب البريد الصحيح.')
+      return
+    }
+
+    if (!emailChangeToken && !password) {
+      setEmailError('اكتب كلمة المرور اللي استخدمتها بالتسجيل.')
+      return
+    }
+
+    setChangingEmail(true)
+    try {
+      const result = await changeSignupEmail(
+        emailChangeToken
+          ? { email: cleanEmail, token: emailChangeToken }
+          : { email: cleanEmail, currentEmail: email, password },
+      )
+
+      setCode('')
+      setInvalidCode(false)
+      setOtpKey((current) => current + 1)
+      setResendIn(result.resendAfterSeconds)
+      setPassword('')
+      setEditingEmail(false)
+      setNotice('حدّثنا البريد وأرسلنا رمزًا جديدًا. تحقق من صندوقك.')
+      onEmailChanged?.(result)
+    } catch (unknownError) {
+      setEmailError(
+        unknownError instanceof Error
+          ? unknownError.message
+          : 'تعذر تحديث البريد الإلكتروني.',
+      )
+    } finally {
+      setChangingEmail(false)
+    }
+  }
+
   return (
     <div>
       <div className="mb-6">
@@ -112,6 +184,95 @@ export function OtpVerification({
             {email}
           </span>
         </p>
+
+        {editingEmail ? (
+          <form
+            onSubmit={handleEmailChange}
+            className="mt-3 space-y-3 rounded-xl border border-border bg-secondary/40 p-3"
+          >
+            <div className="grid gap-1.5">
+              <Label htmlFor="otp-new-email">البريد الصحيح</Label>
+              <Input
+                id="otp-new-email"
+                type="email"
+                value={nextEmail}
+                onChange={(event) => setNextEmail(event.target.value)}
+                autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="you@example.com"
+                dir="ltr"
+                className="text-start"
+                disabled={changingEmail}
+              />
+            </div>
+
+            {emailChangeToken ? null : (
+              <div className="grid gap-1.5">
+                <Label htmlFor="otp-password">كلمة المرور</Label>
+                <Input
+                  id="otp-password"
+                  type="password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  autoComplete="current-password"
+                  placeholder="كلمة المرور اللي استخدمتها بالتسجيل"
+                  disabled={changingEmail}
+                />
+                <p className="text-xs leading-6 text-muted-foreground">
+                  نتأكد إنك صاحب الحساب قبل ما نغيّر البريد.
+                </p>
+              </div>
+            )}
+
+            {emailError ? (
+              <p role="alert" className="text-sm text-destructive">
+                {emailError}
+              </p>
+            ) : null}
+
+            <div className="flex items-center gap-2">
+              <Button
+                type="submit"
+                size="sm"
+                disabled={changingEmail}
+                className="flex-1"
+              >
+                {changingEmail ? (
+                  <HugeiconsIcon icon={Loading03Icon} className="animate-spin" />
+                ) : null}
+                حدّث البريد
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={changingEmail}
+                onClick={() => {
+                  setEditingEmail(false)
+                  setEmailError('')
+                  setPassword('')
+                  setNextEmail(email)
+                }}
+              >
+                إلغاء
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setEditingEmail(true)
+              setEmailError('')
+              setNotice('')
+              setNextEmail(email)
+            }}
+            className="mt-2 text-sm font-medium text-foreground underline underline-offset-4 transition-colors hover:text-foreground/80"
+          >
+            البريد غلط؟ عدّله
+          </button>
+        )}
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">

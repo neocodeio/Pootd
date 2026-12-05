@@ -2,6 +2,7 @@ const crypto = require('node:crypto')
 const cors = require('cors')
 const express = require('express')
 const config = require('./config')
+const { checkPendingPassword, repointPendingUser } = require('./accounts')
 const { AppError } = require('./errors')
 const {
   checkMailProvider,
@@ -13,7 +14,13 @@ const { findUserIdByEmail, issueOtp, verifyOtp } = require('./otp')
 const { trustProxyHops } = require('./proxy')
 const { createRateLimiter } = require('./rate-limit')
 const { supabase } = require('./supabase')
-const { validateEmail, validateOtpCode, validateSignup } = require('./validation')
+const { signEmailChangeToken, verifyEmailChangeToken } = require('./tokens')
+const {
+  normalizeEmail,
+  validateEmail,
+  validateOtpCode,
+  validateSignup,
+} = require('./validation')
 
 const app = express()
 
@@ -93,6 +100,16 @@ async function deleteOtpQuietly(otpId) {
     if (error) console.error('[pootd-otp] Failed to delete OTP:', error.message)
   } catch (error) {
     console.error('[pootd-otp] Failed to delete OTP:', error)
+  }
+}
+
+async function deleteOtpsForUserQuietly(userId) {
+  if (!userId) return
+  try {
+    const { error } = await supabase.from('email_otps').delete().eq('user_id', userId)
+    if (error) console.error('[pootd-otp] Failed to clear OTPs:', error.message)
+  } catch (error) {
+    console.error('[pootd-otp] Failed to clear OTPs:', error)
   }
 }
 
@@ -210,6 +227,9 @@ app.post('/api/auth/signup', async (req, res) => {
     res.status(201).json({
       userId: user.id,
       email: input.email,
+      // Proof for the verify screen: lets a mistyped address be corrected
+      // without exposing the (public) user id.
+      emailChangeToken: signEmailChangeToken({ userId: user.id, email: input.email }),
       resendAfterSeconds: otp.resendAfterSeconds,
     })
   } catch (error) {
@@ -269,6 +289,168 @@ app.post('/api/auth/otp/verify', async (req, res) => {
     origin: emailOrigin(req),
   })
 })
+
+/**
+ * Corrects the address of a pending (never confirmed) signup and sends a fresh
+ * code. Without this a mistyped or bouncing address is a dead end: the account
+ * is unconfirmed so it cannot sign in, and the username is taken so it cannot
+ * be signed up again.
+ *
+ * Callers prove ownership in one of two ways:
+ * - `token` — the signed token returned by signup (the normal in-page flow);
+ * - `currentEmail` + `password` — for a reloaded page, where the token is gone.
+ *   The password is only accepted while the account is still unconfirmed.
+ */
+app.post(
+  '/api/auth/email/change',
+  createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    message: 'محاولات كثيرة. انتظر ثم حاول مرة ثانية.',
+  }),
+  async (req, res) => {
+    const nextEmail = validateEmail(req.body?.email)
+    const token = typeof req.body?.token === 'string' ? req.body.token : ''
+    const claim = token ? verifyEmailChangeToken(token) : null
+    const typedEmail =
+      typeof req.body?.currentEmail === 'string' ? req.body.currentEmail : ''
+    const password = typeof req.body?.password === 'string' ? req.body.password : ''
+
+    if (!claim && !(typedEmail && password)) {
+      throw new AppError(
+        'INVALID_TOKEN',
+        'انتهت صلاحية تعديل البريد. ابدأ التسجيل من جديد.',
+        400,
+      )
+    }
+
+    let userId = ''
+
+    if (claim) {
+      userId = claim.userId
+    } else {
+      if (password.length > 128) {
+        throw new AppError('INVALID_CREDENTIALS', 'البريد أو كلمة المرور غير صحيحة.', 400)
+      }
+
+      const lookupEmail = validateEmail(typedEmail)
+      const foundId = await findUserIdByEmail(lookupEmail)
+
+      // Unknown address: answer exactly like a wrong password so this route
+      // cannot be used to discover which emails are mid-signup.
+      if (!foundId) {
+        throw new AppError('INVALID_CREDENTIALS', 'البريد أو كلمة المرور غير صحيحة.', 400)
+      }
+
+      const verdict = await checkPendingPassword({
+        email: lookupEmail,
+        password,
+      })
+
+      if (verdict === 'invalid') {
+        throw new AppError('INVALID_CREDENTIALS', 'البريد أو كلمة المرور غير صحيحة.', 400)
+      }
+
+      if (verdict === 'confirmed') {
+        throw new AppError(
+          'ALREADY_CONFIRMED',
+          'هذا البريد مؤكّد بالفعل. سجّل الدخول وغيّره من الإعدادات.',
+          409,
+        )
+      }
+
+      userId = foundId
+    }
+
+    const { data: userData, error: userError } =
+      await supabase.auth.admin.getUserById(userId)
+
+    if (userError) {
+      throw new AppError('SERVER_ERROR', 'تعذر قراءة الحساب.', 500)
+    }
+
+    const user = userData?.user
+
+    // The token names the address it was issued for, so a token cannot be
+    // replayed against the account after somebody corrected it already.
+    if (
+      !user ||
+      !user.email ||
+      (claim && normalizeEmail(user.email) !== claim.email) ||
+      (!claim && normalizeEmail(user.email) !== validateEmail(typedEmail))
+    ) {
+      throw new AppError(
+        'INVALID_TOKEN',
+        'انتهت صلاحية تعديل البريد. ابدأ التسجيل من جديد.',
+        400,
+      )
+    }
+
+    if (user.email_confirmed_at) {
+      throw new AppError(
+        'ALREADY_CONFIRMED',
+        'هذا البريد مؤكّد بالفعل. سجّل الدخول وغيّره من الإعدادات.',
+        409,
+      )
+    }
+
+    const previousEmail = normalizeEmail(user.email)
+
+    if (nextEmail !== previousEmail) {
+      const otherId = await findUserIdByEmail(nextEmail)
+
+      if (otherId && otherId !== user.id) {
+        throw new AppError(
+          'EMAIL_TAKEN',
+          'يوجد حساب بهذا البريد الإلكتروني. جرّب تسجيل الدخول أو اطلب رمز تحقق.',
+          409,
+        )
+      }
+
+      await repointPendingUser({ userId: user.id, email: nextEmail })
+    }
+
+    // Codes are addressed to an email, so the old ones could never confirm the
+    // new address — remove them anyway so nothing stale is left behind.
+    await deleteOtpsForUserQuietly(user.id)
+
+    let otp = null
+
+    try {
+      otp = await issueOtp({ userId: user.id, email: nextEmail })
+      await sendOtpEmail({ to: nextEmail, code: otp.code })
+    } catch (error) {
+      await deleteOtpQuietly(otp?.id)
+
+      // Nothing was delivered, so put the account back where it was: the caller
+      // keeps a working token and can try another address. Leaves no half-done
+      // state behind.
+      if (nextEmail !== previousEmail) {
+        try {
+          await repointPendingUser({ userId: user.id, email: previousEmail })
+        } catch (revertError) {
+          console.error('[pootd-otp] Could not restore the previous email:', revertError)
+        }
+      }
+
+      if (error instanceof AppError) throw error
+
+      console.error('[pootd-otp] Corrected-email OTP failed:', error)
+      throw new AppError(
+        'EMAIL_SEND_FAILED',
+        'تعذر إرسال الرمز إلى البريد الجديد. تأكد من العنوان وحاول مرة ثانية.',
+        502,
+      )
+    }
+
+    res.json({
+      ok: true,
+      email: nextEmail,
+      emailChangeToken: signEmailChangeToken({ userId: user.id, email: nextEmail }),
+      resendAfterSeconds: otp.resendAfterSeconds,
+    })
+  },
+)
 
 app.post(
   '/api/auth/password/reset',

@@ -28,6 +28,7 @@ export function SignupPage() {
   const [pending, setPending] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [userId, setUserId] = useState('')
+  const [emailChangeToken, setEmailChangeToken] = useState('')
   const [resendAfterSeconds, setResendAfterSeconds] = useState(60)
 
   if (!loading && user) {
@@ -75,6 +76,7 @@ export function SignupPage() {
       })
 
       setUserId(result.userId)
+      setEmailChangeToken(result.emailChangeToken)
       setResendAfterSeconds(result.resendAfterSeconds)
       setSubmitted(true)
       toast.success('أرسلنا رمز التحقق إلى بريدك.')
@@ -110,8 +112,14 @@ export function SignupPage() {
         <OtpVerification
           email={email.trim()}
           userId={userId}
+          emailChangeToken={emailChangeToken}
           initialResendAfterSeconds={resendAfterSeconds}
           onVerified={handleVerified}
+          onEmailChanged={(result) => {
+            setEmail(result.email)
+            setEmailChangeToken(result.emailChangeToken)
+            setResendAfterSeconds(result.resendAfterSeconds)
+          }}
         />
 
         <p className="mt-6 border-t border-border pt-4 text-center text-sm text-muted-foreground">

@@ -95,11 +95,34 @@ export interface StartSignupInput {
 export interface StartSignupResult {
   userId: string
   email: string
+  /** Signed, 30-minute proof the verify screen uses to correct a typo. */
+  emailChangeToken: string
   resendAfterSeconds: number
 }
 
 export function startSignup(input: StartSignupInput): Promise<StartSignupResult> {
   return post<StartSignupResult>('/api/auth/signup', input)
+}
+
+export interface ChangeSignupEmailResult {
+  ok: true
+  email: string
+  emailChangeToken: string
+  resendAfterSeconds: number
+}
+
+/**
+ * Points a pending (unconfirmed) signup at a corrected address and sends a new
+ * code there. Proved either by the signup's `token`, or — after a reload — by
+ * the current pending address plus its password.
+ */
+export function changeSignupEmail(input: {
+  email: string
+  token?: string
+  currentEmail?: string
+  password?: string
+}): Promise<ChangeSignupEmailResult> {
+  return post<ChangeSignupEmailResult>('/api/auth/email/change', input)
 }
 
 export function resendOtp(input: {

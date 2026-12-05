@@ -839,14 +839,25 @@ Supabase's own mailer is not used for signup, reset or welcome mail.
   verification. With no provider in development, codes/links print to the
   console instead of sending.
 - `EMAIL_FROM` must be a real address and never inherits `SMTP_USER`, which is
-  the literal string `resend` for Resend SMTP. A broken mail configuration
-  warns at boot (`[pootd-mail] NOT READY: …`) instead of killing the service;
-  `GET /health` reports the transport, and `GET /api/mail/health`
+  the literal string `resend` for Resend SMTP; unset with Resend it falls back
+  to `Pootd <no-reply@pootd.app>` and says so at boot. A broken mail
+  configuration warns at boot (`[pootd-mail] NOT READY: …`) instead of killing
+  the service; `GET /health` reports the transport, and `GET /api/mail/health`
   (`Authorization: Bearer <OTP_SECRET>`) returns the live provider verdict
   without sending or leaking the key.
 - Behind a proxy (Railway) the service trusts `X-Forwarded-For` automatically
   (or with `TRUST_PROXY=true`), otherwise every caller shares one rate-limit
   bucket; it binds `0.0.0.0:$PORT`.
+- A mistyped or bouncing signup address is not a dead end:
+  `POST /api/auth/email/change` moves the pending (unconfirmed) account and
+  re-sends the code. Signup returns a signed `emailChangeToken`
+  (`backend/src/tokens.js`, 30 minutes) that the verify screen uses while it
+  still holds it; after a reload the same screen asks for the password instead
+  (`currentEmail` + `password`, proved through Supabase's
+  `email_not_confirmed` answer in `backend/src/accounts.js`). A failed send
+  restores the previous address, an owned address answers `EMAIL_TAKEN`, and a
+  confirmed account is sent to settings. The UI is «البريد غلط؟ عدّله» on
+  `components/auth/otp-verification.tsx`.
 
 ## Working rules
 

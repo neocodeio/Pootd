@@ -81,10 +81,12 @@ const resendApiKey = readString('RESEND_API_KEY')
 const smtpHost = readString('SMTP_HOST')
 const smtpUser = readString('SMTP_USER')
 const smtpPass = readString('SMTP_PASS')
-// SMTP_USER is only a usable From address for mailbox-style SMTP servers. With
-// Resend it is the literal string "resend", so inheriting it produced an
-// invalid From and every send failed with 422.
-const emailFrom = readString('EMAIL_FROM') || (resendApiKey ? '' : smtpUser)
+// The canonical Pootd sender on the verified domain. Only used when Resend is
+// configured; SMTP_USER stays the fallback for mailbox-style SMTP servers,
+// because with Resend it is the literal string "resend".
+const DEFAULT_RESEND_FROM = 'Pootd <no-reply@pootd.app>'
+const configuredFrom = readString('EMAIL_FROM')
+const emailFrom = configuredFrom || (resendApiKey ? DEFAULT_RESEND_FROM : smtpUser)
 const mailProvider = resendApiKey ? 'resend' : smtpHost ? 'smtp' : 'console'
 const emailFromLooksValid = /^(?:[^<>]*<\s*)?[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+\s*>?$/.test(emailFrom)
 
@@ -94,6 +96,12 @@ const emailFromLooksValid = /^(?:[^<>]*<\s*)?[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+\s*>?
 if (isProduction && mailProvider === 'console') {
   console.error(
     '[pootd-mail] No email provider configured (RESEND_API_KEY or SMTP_HOST). Signup, OTP resend and password reset will answer 502 until one is set.',
+  )
+}
+
+if (mailProvider === 'resend' && !configuredFrom) {
+  console.warn(
+    `[pootd-mail] EMAIL_FROM is not set; sending as "${DEFAULT_RESEND_FROM}". Set EMAIL_FROM to change it.`,
   )
 }
 

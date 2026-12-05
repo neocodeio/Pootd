@@ -16,6 +16,7 @@ export function VerifyPage() {
   const validInitialEmail = isEmail(initialEmail) ? initialEmail : ''
   const [email, setEmail] = useState(validInitialEmail)
   const [emailInput, setEmailInput] = useState(validInitialEmail)
+  const [emailChangeToken, setEmailChangeToken] = useState('')
   const [error, setError] = useState('')
 
   function handleEmailSubmit(event: FormEvent<HTMLFormElement>) {
@@ -89,6 +90,13 @@ export function VerifyPage() {
     <AuthLayout>
       <OtpVerification
         email={email}
+        emailChangeToken={emailChangeToken}
+        onEmailChanged={(result) => {
+          setEmail(result.email)
+          setEmailChangeToken(result.emailChangeToken)
+          setEmailInput(result.email)
+          navigate(`/verify?email=${encodeURIComponent(result.email)}`, { replace: true })
+        }}
         onVerified={() => {
           toast.success('تم تأكيد بريدك. سجّل الدخول الآن.')
           navigate('/login', { state: { email, verified: true }, replace: true })

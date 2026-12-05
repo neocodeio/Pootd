@@ -126,6 +126,15 @@ The frontend calls these endpoints using `VITE_API_URL`:
 - `POST /api/auth/otp/verify` — verifies the code, confirms the Supabase user,
   and returns the user ID. The welcome email is sent after the response, so a
   mail failure never blocks verification.
+- `POST /api/auth/email/change` — corrects the address of a pending
+  (unconfirmed) signup and sends a fresh code there; without it a mistyped or
+  bouncing address would hold the username forever. Send
+  `{ email, token }` with the signed `emailChangeToken` returned by signup, or
+  — on a reloaded verify screen — `{ email, currentEmail, password }` (the
+  password is only accepted while the account is unconfirmed). A wrong password
+  and an unknown address answer the same `INVALID_CREDENTIALS`, an owned address
+  answers `EMAIL_TAKEN`, a bad or stale token answers `INVALID_TOKEN`, and a
+  mail failure restores the previous address.
 - `POST /api/auth/password/reset` — generates a Supabase recovery link and mails
   it through Resend. Unknown addresses get the same `{ ok: true }` response, so
   the endpoint cannot be used to discover accounts.
@@ -188,6 +197,15 @@ If it reads `NOT READY`, the reason is on the same line. The same answer is
 available at runtime from `GET /api/mail/health` (see above). `EMAIL_FROM` must
 be a real address (`Pootd <no-reply@pootd.app>`); it never inherits `SMTP_USER`
 when Resend is configured, because that value is the literal string `resend`.
+When it is unset with Resend, the service sends as `Pootd <no-reply@pootd.app>`
+and says so at boot, so a deploy that only carries `RESEND_API_KEY` still works.
+
+A hard bounce is not a sending fault: Resend reports `last_event: "bounced"` and
+the provider's own reason (e.g. Gmail's `550-5.1.1 The email account that you
+tried to reach does not exist`). The address is unusable, so the verify screen
+must be able to move the pending account to a working address — that is what
+`POST /api/auth/email/change` is for. Deleting the unconfirmed auth user in
+Supabase is the other way to free a username held by a dead address.
 
 ### Deploying (Railway)
 
