@@ -838,6 +838,15 @@ Supabase's own mailer is not used for signup, reset or welcome mail.
 - The welcome mail is fire-and-forget after `otp/verify` and can never fail the
   verification. With no provider in development, codes/links print to the
   console instead of sending.
+- `EMAIL_FROM` must be a real address and never inherits `SMTP_USER`, which is
+  the literal string `resend` for Resend SMTP. A broken mail configuration
+  warns at boot (`[pootd-mail] NOT READY: …`) instead of killing the service;
+  `GET /health` reports the transport, and `GET /api/mail/health`
+  (`Authorization: Bearer <OTP_SECRET>`) returns the live provider verdict
+  without sending or leaking the key.
+- Behind a proxy (Railway) the service trusts `X-Forwarded-For` automatically
+  (or with `TRUST_PROXY=true`), otherwise every caller shares one rate-limit
+  bucket; it binds `0.0.0.0:$PORT`.
 
 ## Working rules
 

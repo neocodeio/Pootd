@@ -1,13 +1,16 @@
+const crypto = require('node:crypto')
 const cors = require('cors')
 const express = require('express')
 const config = require('./config')
 const { AppError } = require('./errors')
 const {
+  checkMailProvider,
   sendOtpEmail,
   sendPasswordResetEmail,
   sendWelcomeEmail,
 } = require('./email')
 const { findUserIdByEmail, issueOtp, verifyOtp } = require('./otp')
+const { trustProxyHops } = require('./proxy')
 const { createRateLimiter } = require('./rate-limit')
 const { supabase } = require('./supabase')
 const { validateEmail, validateOtpCode, validateSignup } = require('./validation')
@@ -15,7 +18,8 @@ const { validateEmail, validateOtpCode, validateSignup } = require('./validation
 const app = express()
 
 app.disable('x-powered-by')
-if (config.trustProxy) app.set('trust proxy', 1)
+// `config.trustProxy` is on by default on Railway (or when TRUST_PROXY=true).
+if (config.trustProxy) app.set('trust proxy', trustProxyHops)
 
 app.use(
   cors({
@@ -34,7 +38,34 @@ app.use(
 app.use(express.json({ limit: '16kb' }))
 
 app.get('/health', (_req, res) => {
-  res.json({ ok: true })
+  // `mail` is the configured transport, never a secret: it lets a deploy be
+  // verified from outside ("did the Resend key/bin take effect?").
+  res.json({ ok: true, mail: config.mailProvider })
+})
+
+/**
+ * Operator-only mail self-check. Guarded by OTP_SECRET (a server-only secret),
+ * it asks the configured provider whether it would accept mail and reports the
+ * verdict — no message is sent and the API key is never echoed back.
+ */
+app.get('/api/mail/health', async (req, res) => {
+  const header = req.headers.authorization ?? ''
+  const match = /^Bearer\s+(.+)$/i.exec(header)
+  const token = match ? match[1].trim() : ''
+  const expected = config.otpSecret
+
+  const valid =
+    token.length === expected.length &&
+    crypto.timingSafeEqual(Buffer.from(token), Buffer.from(expected))
+
+  if (!valid) {
+    res.status(401).json({
+      error: { code: 'UNAUTHORIZED', message: 'مطلوب رمز الخدمة.' },
+    })
+    return
+  }
+
+  res.json(await checkMailProvider())
 })
 
 app.use(
@@ -170,8 +201,10 @@ app.post('/api/auth/signup', async (req, res) => {
     throw new AppError('USERNAME_TAKEN', 'اسم المستخدم محجوز.', 409)
   }
 
+  let otp = null
+
   try {
-    const otp = await issueOtp({ userId: user.id, email: input.email })
+    otp = await issueOtp({ userId: user.id, email: input.email })
     await sendOtpEmail({ to: input.email, code: otp.code })
 
     res.status(201).json({
@@ -180,6 +213,9 @@ app.post('/api/auth/signup', async (req, res) => {
       resendAfterSeconds: otp.resendAfterSeconds,
     })
   } catch (error) {
+    // The code never reached the member: drop it so retrying immediately is
+    // not blocked by the resend cooldown, then roll the account back.
+    await deleteOtpQuietly(otp?.id)
     await deleteUserQuietly(user.id)
     if (error instanceof AppError) throw error
     console.error('[pootd-otp] Signup email failed:', error)
@@ -383,9 +419,37 @@ app.use((error, _req, res, next) => {
   })
 })
 
+/**
+ * Prints the provider verdict once per boot so a misconfigured key, From
+ * address or domain shows up in the deploy log immediately instead of being
+ * discovered by the first member who tries to sign up.
+ */
+async function logMailStatus() {
+  if (config.mailProvider === 'console' && !config.isProduction) return
+
+  const status = await checkMailProvider()
+  const summary = `provider=${status.provider} from=${status.from ?? '(unset)'} ok=${status.ok}${
+    status.domainStatus && status.domainStatus !== 'n/a'
+      ? ` domain=${status.domainStatus}`
+      : ''
+  }${status.detail ? ` detail=${status.detail}` : ''}`
+
+  if (status.ok) {
+    console.log(`[pootd-mail] ready: ${summary}`)
+  } else {
+    console.error(`[pootd-mail] NOT READY: ${summary}`)
+  }
+}
+
 if (require.main === module) {
-  app.listen(config.port, () => {
-    console.log(`[pootd-otp] Listening on http://localhost:${config.port}`)
+  // Bind every interface: container platforms (Railway included) route to the
+  // service over the private network, so an IPv6-only/localhost listener is
+  // not reachable from the edge.
+  app.listen(config.port, '0.0.0.0', () => {
+    console.log(
+      `[pootd-otp] Listening on http://0.0.0.0:${config.port} (mail: ${config.mailProvider}, trust proxy: ${config.trustProxy})`,
+    )
+    void logMailStatus()
   })
 }
 

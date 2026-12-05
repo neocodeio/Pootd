@@ -63,16 +63,54 @@ if (appOrigin && !/^https?:\/\//i.test(appOrigin)) {
   throw new Error('APP_ORIGIN must start with http:// or https://')
 }
 
+// Railway (and every other managed proxy) forwards the caller's address in
+// X-Forwarded-For. Without trusting that one hop every request looks like it
+// came from the proxy, so the per-IP auth limiter would throttle the entire
+// platform instead of one abuser. Enable it with TRUST_PROXY, or let Railway's
+// own runtime variables turn it on automatically.
+const onRailway = Boolean(
+  process.env.RAILWAY_ENVIRONMENT ||
+    process.env.RAILWAY_ENVIRONMENT_ID ||
+    process.env.RAILWAY_PROJECT_ID ||
+    process.env.RAILWAY_PUBLIC_DOMAIN ||
+    process.env.RAILWAY_PRIVATE_DOMAIN,
+)
+const trustProxy = readBoolean('TRUST_PROXY', false) || onRailway
+
 const resendApiKey = readString('RESEND_API_KEY')
 const smtpHost = readString('SMTP_HOST')
-const emailFrom = readString('EMAIL_FROM') || readString('SMTP_USER')
+const smtpUser = readString('SMTP_USER')
+const smtpPass = readString('SMTP_PASS')
+// SMTP_USER is only a usable From address for mailbox-style SMTP servers. With
+// Resend it is the literal string "resend", so inheriting it produced an
+// invalid From and every send failed with 422.
+const emailFrom = readString('EMAIL_FROM') || (resendApiKey ? '' : smtpUser)
+const mailProvider = resendApiKey ? 'resend' : smtpHost ? 'smtp' : 'console'
+const emailFromLooksValid = /^(?:[^<>]*<\s*)?[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+\s*>?$/.test(emailFrom)
 
-if (isProduction && !resendApiKey && !smtpHost) {
-  throw new Error('Configure RESEND_API_KEY or SMTP_HOST before running in production.')
+// A broken mail configuration must not take the whole service down: the auth
+// API still has to answer so the app can show a real error instead of a bare
+// 502 from the platform. Sends fail loudly per request and the log says why.
+if (isProduction && mailProvider === 'console') {
+  console.error(
+    '[pootd-mail] No email provider configured (RESEND_API_KEY or SMTP_HOST). Signup, OTP resend and password reset will answer 502 until one is set.',
+  )
 }
 
-if ((resendApiKey || smtpHost) && !emailFrom) {
-  throw new Error('EMAIL_FROM is required when RESEND_API_KEY or SMTP_HOST is set.')
+if (mailProvider !== 'console' && !emailFrom) {
+  console.error(
+    '[pootd-mail] EMAIL_FROM is missing, so every send will fail. Set e.g. EMAIL_FROM=Pootd <no-reply@pootd.app>.',
+  )
+} else if (emailFrom && !emailFromLooksValid) {
+  console.error(
+    `[pootd-mail] EMAIL_FROM ("${emailFrom}") is not a valid address; Resend will reject it. Expected EMAIL_FROM=Pootd <no-reply@pootd.app>.`,
+  )
+}
+
+if (mailProvider === 'smtp' && (!smtpUser || !smtpPass)) {
+  console.error(
+    '[pootd-mail] SMTP_HOST is set without SMTP_USER/SMTP_PASS; most providers reject that.',
+  )
 }
 
 if (isProduction && /localhost|127\.0\.0\.1/i.test(appOrigin)) {
@@ -89,7 +127,7 @@ module.exports = {
   nodeEnv,
   isProduction,
   port: readNumber('PORT', 3000, 1, 65535),
-  trustProxy: readBoolean('TRUST_PROXY', false),
+  trustProxy,
   appOrigins,
   supabaseUrl,
   supabaseServiceRoleKey,
@@ -104,8 +142,9 @@ module.exports = {
   smtpHost,
   smtpPort: readNumber('SMTP_PORT', 587, 1, 65535),
   smtpSecure: readBoolean('SMTP_SECURE', false),
-  smtpUser: readString('SMTP_USER'),
-  smtpPass: readString('SMTP_PASS'),
+  smtpUser,
+  smtpPass,
+  mailProvider,
   emailFrom,
   emailReplyTo: readString('EMAIL_REPLY_TO'),
   emailTimeoutMs: readNumber('EMAIL_TIMEOUT_MS', 10_000, 1_000, 60_000),

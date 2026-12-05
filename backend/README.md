@@ -133,7 +133,13 @@ The frontend calls these endpoints using `VITE_API_URL`:
   access token as `Authorization: Bearer <token>`; the service role removes the
   auth user and the database cascades the profile, posts, comments, likes and
   bookmarks.
-- `GET /health` — service health check.
+- `GET /health` — service health check; `mail` reports the transport in use
+  (`resend`, `smtp` or `console`).
+- `GET /api/mail/health` — operator-only mail self-check. Send
+  `Authorization: Bearer <OTP_SECRET>`; it asks the configured provider whether
+  it would accept mail and returns `{ provider, from, fromDomain, ok, detail }`
+  without sending anything or echoing the API key. Use it when signup answers
+  `502 EMAIL_SEND_FAILED`.
 
 OTP defaults:
 
@@ -164,12 +170,35 @@ inline styles, monochrome) and delivered by `src/email.js`:
   message and surface as `502 EMAIL_SEND_FAILED` for the OTP and reset flows.
 - The reset link is a Supabase recovery link (`auth.admin.generateLink`), so
   Supabase still owns the token and only the email is ours. Its `redirect_to`
-  is `${APP_ORIGIN}/reset/password`, which must be listed in Supabase's
-  **Redirect URLs** (`https://pootd.app/**` covers it).
+  is the request origin (`https://pootd.app/reset/password` behind the CORS
+  allow-list, falling back to `APP_ORIGIN`), which must be listed in
+  Supabase's **Redirect URLs** (`https://pootd.app/**` covers it).
 - Supabase's own mailer (email change, magic links) can go through Resend too:
   **Authentication → Emails → SMTP Settings**, host `smtp.resend.com`, port
   `465` (SSL), user `resend`, password = the API key. The OTP service does not
   need that; it calls the Resend API directly.
+
+At boot the service prints one line with the mail verdict:
+
+```text
+[pootd-mail] ready: provider=resend from=Pootd <no-reply@pootd.app> ok=true domain=verified
+```
+
+If it reads `NOT READY`, the reason is on the same line. The same answer is
+available at runtime from `GET /api/mail/health` (see above). `EMAIL_FROM` must
+be a real address (`Pootd <no-reply@pootd.app>`); it never inherits `SMTP_USER`
+when Resend is configured, because that value is the literal string `resend`.
+
+### Deploying (Railway)
+
+- Run the service from the `backend/` directory; `node src/server.js` binds
+  `0.0.0.0:$PORT`.
+- `TRUST_PROXY=true` (or any Railway runtime variable) is needed so the auth
+  rate limiter sees the caller's IP from `X-Forwarded-For` instead of the
+  proxy's — otherwise 30 auth requests per 10 minutes are shared by the whole
+  platform. The service enables it automatically on Railway.
+- A mail misconfiguration never stops the API: the service boots, `/health`
+  answers, and only sends fail (with the reason in the log).
 
 ## Security model
 
