@@ -422,8 +422,9 @@ background) and follows the reference profile screenshot:
   meta row (`text-sm text-muted-foreground`, wraps): followers «N متابع» ·
   following «N يتابع» (clickable `StatButton`s for signed-in members, plain
   spans for guests) · city (`Location01Icon`) · «انضم في …»
-  (`Calendar01Icon`) · website (`BriefcaseBusinessIcon`) · social icons pushed
-  to the end edge with `ms-auto`.
+  (`Calendar01Icon`) · website (`BriefcaseBusinessIcon`). The social icons are
+  **not** part of that row: they sit on their own line under it, end-aligned
+  (`mt-1.5 flex items-center justify-end gap-0.5`, see «Social accounts»).
 - The five-tile posts/likes/comments block is gone from the header; the tab
   strip still carries those counts.
 - City is `profiles.city` (`text not null default ''`, ≤ 40 chars after
@@ -434,8 +435,9 @@ background) and follows the reference profile screenshot:
 
 ## Social accounts
 
-A profile can carry up to three social accounts, rendered **icon-only** at the
-end of the header's meta row (`components/profile/profile-header.tsx`):
+A profile can carry up to three social accounts, rendered **icon-only** on their
+own line under the header's meta row (`components/profile/profile-header.tsx`),
+aligned to the end edge the same way the meta row ends:
 `size-8` plain hit areas (no border) with a Radix tooltip naming the platform
 and an `aria-label`, `target="_blank"` + `rel="noreferrer noopener"`. Never
 render the account URL or a text link for these.
@@ -776,7 +778,8 @@ preview needs has to be written per URL. Three pieces do that; they must agree.
    - The canonical origin comes from `PUBLIC_SITE_URL`, then `VITE_SITE_URL`,
      then `VERCEL_PROJECT_PRODUCTION_URL`, then `VERCEL_URL`. **Without one,
      no sitemap is written and robots has no `Sitemap:` line**, so set
-     `PUBLIC_SITE_URL=https://<domain>` in the Vercel project.
+     `PUBLIC_SITE_URL=https://pootd.app` in the Vercel project (production) and
+     keep the same value in the local `frontend/.env`.
    - No per-row HTML is prerendered at build time: the rewrites already answer
      those URLs at runtime, so a build-time copy would be dead weight.
 - `public/og-default.png` is the 1200×630 site card (near-black, dot grid, the

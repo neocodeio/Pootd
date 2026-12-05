@@ -202,7 +202,8 @@ Run from `backend/`:
 - The included Vercel config (`frontend/vercel.json` + `frontend/api/og.js`)
   serves per-URL Open Graph tags for `/p/:id`, `/u/:username` and `/tags/:tag`.
   Deploy with `frontend/` as the project root and set `PUBLIC_SITE_URL` to the
-  canonical domain so every `og:url`/`og:image` is absolute. On Netlify or
+  canonical domain (`https://pootd.app`) so every `og:url`/`og:image` is
+  absolute. On Netlify or
   Cloudflare Pages, port the handler to an edge function and mirror the three
   rewrites; an SPA fallback by itself does not add per-post meta.
 - The build writes `robots.txt` and `sitemap.xml` into `dist` and makes the

@@ -317,34 +317,36 @@ export function ProfileHeader({
             {safeHostname(profile.website)}
           </a>
         ) : null}
-
-        {socialLinks.length > 0 ? (
-          <div className="ms-auto flex items-center gap-0.5">
-            {socialLinks.map((link) => {
-              const config = SOCIAL_PLATFORMS[link.platform]
-
-              return (
-                <Tooltip key={link.platform}>
-                  <TooltipTrigger asChild>
-                    <a
-                      href={link.url}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      aria-label={config.label}
-                      className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-                    >
-                      <HugeiconsIcon icon={config.icon} className="size-4" aria-hidden="true" />
-                    </a>
-                  </TooltipTrigger>
-                  <TooltipContent side="top" sideOffset={4}>
-                    {config.label}
-                  </TooltipContent>
-                </Tooltip>
-              )
-            })}
-          </div>
-        ) : null}
       </div>
+
+      {/* Social accounts keep the end edge, but on their own line under the meta
+          row instead of sharing it. */}
+      {socialLinks.length > 0 ? (
+        <div className="mt-1.5 flex items-center justify-end gap-0.5">
+          {socialLinks.map((link) => {
+            const config = SOCIAL_PLATFORMS[link.platform]
+
+            return (
+              <Tooltip key={link.platform}>
+                <TooltipTrigger asChild>
+                  <a
+                    href={link.url}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    aria-label={config.label}
+                    className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
+                    <HugeiconsIcon icon={config.icon} className="size-4" aria-hidden="true" />
+                  </a>
+                </TooltipTrigger>
+                <TooltipContent side="top" sideOffset={4}>
+                  {config.label}
+                </TooltipContent>
+              </Tooltip>
+            )
+          })}
+        </div>
+      ) : null}
 
       <FollowList
         open={list?.open ?? false}
