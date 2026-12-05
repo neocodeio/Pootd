@@ -54,12 +54,31 @@ const appOrigins = readString(
   .map((origin) => origin.trim())
   .filter(Boolean)
 
+// The origin used for links inside emails (password reset, welcome). It has to
+// be a single canonical origin, so it defaults to the first entry of
+// APP_ORIGINS and can be overridden with APP_ORIGIN.
+const appOrigin = (readString('APP_ORIGIN') || appOrigins[0] || '').replace(/\/+$/, '')
+
+if (appOrigin && !/^https?:\/\//i.test(appOrigin)) {
+  throw new Error('APP_ORIGIN must start with http:// or https://')
+}
+
 const resendApiKey = readString('RESEND_API_KEY')
 const smtpHost = readString('SMTP_HOST')
 const emailFrom = readString('EMAIL_FROM') || readString('SMTP_USER')
 
 if (isProduction && !resendApiKey && !smtpHost) {
   throw new Error('Configure RESEND_API_KEY or SMTP_HOST before running in production.')
+}
+
+if ((resendApiKey || smtpHost) && !emailFrom) {
+  throw new Error('EMAIL_FROM is required when RESEND_API_KEY or SMTP_HOST is set.')
+}
+
+if (isProduction && /localhost|127\.0\.0\.1/i.test(appOrigin)) {
+  console.warn(
+    '[pootd-mail] APP_ORIGIN points at localhost, so links inside emails will not work in production. Set APP_ORIGIN to the public origin.',
+  )
 }
 
 if (!isProduction && !resendApiKey && !smtpHost) {
@@ -88,4 +107,7 @@ module.exports = {
   smtpUser: readString('SMTP_USER'),
   smtpPass: readString('SMTP_PASS'),
   emailFrom,
+  emailReplyTo: readString('EMAIL_REPLY_TO'),
+  emailTimeoutMs: readNumber('EMAIL_TIMEOUT_MS', 10_000, 1_000, 60_000),
+  appOrigin,
 }

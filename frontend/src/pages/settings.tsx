@@ -39,6 +39,7 @@ import {
   useUpdateCover,
   useUpdateProfile,
 } from '@/hooks/use-mutations'
+import { OtpApiError, requestPasswordReset } from '@/lib/otp-api'
 import { supabase } from '@/lib/supabase'
 import {
   parseCertifications,
@@ -352,14 +353,29 @@ export function SettingsPage() {
 
     setResetPending(true)
     try {
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(
-        user.email,
-        { redirectTo: `${window.location.origin}/reset/password` },
-      )
-      if (resetError) {
-        toast.error(resetError.message)
-        return
+      // Same mail path as the sign-in «نسيت كلمة المرور» page: the OTP service
+      // builds the recovery link and sends it through Resend. Supabase's own
+      // mailer is only a local-dev fallback when the service is not running.
+      try {
+        await requestPasswordReset({ email: user.email })
+      } catch (unknownError) {
+        if (
+          unknownError instanceof OtpApiError &&
+          unknownError.code === 'API_NOT_CONFIGURED'
+        ) {
+          const { error: resetError } = await supabase.auth.resetPasswordForEmail(
+            user.email,
+            { redirectTo: `${window.location.origin}/reset/password` },
+          )
+          if (resetError) {
+            toast.error(resetError.message)
+            return
+          }
+        } else {
+          throw unknownError
+        }
       }
+
       toast.success('أرسلنا رابط إعادة تعيين كلمة المرور إلى بريدك.')
     } catch (unknownError) {
       toast.error(

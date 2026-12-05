@@ -115,3 +115,14 @@ export function verifyEmailOtp(input: {
 }): Promise<{ ok: true; userId: string }> {
   return post<{ ok: true; userId: string }>('/api/auth/otp/verify', input)
 }
+
+/**
+ * Asks the OTP service to send the password-reset link through Resend. The
+ * service answers `ok` for unknown addresses too, so the UI cannot leak which
+ * emails have an account.
+ */
+export function requestPasswordReset(input: {
+  email: string
+}): Promise<{ ok: true }> {
+  return post<{ ok: true }>('/api/auth/password/reset', input)
+}

@@ -2,7 +2,11 @@ const cors = require('cors')
 const express = require('express')
 const config = require('./config')
 const { AppError } = require('./errors')
-const { sendOtpEmail } = require('./email')
+const {
+  sendOtpEmail,
+  sendPasswordResetEmail,
+  sendWelcomeEmail,
+} = require('./email')
 const { findUserIdByEmail, issueOtp, verifyOtp } = require('./otp')
 const { createRateLimiter } = require('./rate-limit')
 const { supabase } = require('./supabase')
@@ -58,6 +62,44 @@ async function deleteOtpQuietly(otpId) {
     if (error) console.error('[pootd-otp] Failed to delete OTP:', error.message)
   } catch (error) {
     console.error('[pootd-otp] Failed to delete OTP:', error)
+  }
+}
+
+/**
+ * The origin to put in email links. The browser's `Origin` is already validated
+ * by the CORS middleware (a disallowed origin never reaches a route), so it is
+ * the most precise value: localhost in development, the real domain in
+ * production. Requests without an origin (curl, server-to-server) fall back to
+ * the configured canonical one.
+ */
+function emailOrigin(req) {
+  const origin = req.headers.origin
+  if (typeof origin === 'string' && config.appOrigins.includes(origin)) {
+    return origin.replace(/\/+$/, '')
+  }
+  return config.appOrigin
+}
+
+/**
+ * The welcome mail is a nicety: it runs after the response is sent and never
+ * fails the verification, so a mail outage cannot lock a member out.
+ */
+async function sendWelcomeQuietly({ userId, email, origin }) {
+  try {
+    const { data } = await supabase
+      .from('profiles')
+      .select('display_name, username')
+      .eq('id', userId)
+      .maybeSingle()
+
+    await sendWelcomeEmail({
+      to: email,
+      displayName: data?.display_name ?? '',
+      username: data?.username ?? '',
+      url: `${origin}/`,
+    })
+  } catch (error) {
+    console.error('[pootd-mail] Welcome email failed:', error)
   }
 }
 
@@ -185,7 +227,73 @@ app.post('/api/auth/otp/verify', async (req, res) => {
   const code = validateOtpCode(req.body?.code)
   const result = await verifyOtp({ email, code })
   res.json({ ok: true, userId: result.userId })
+  void sendWelcomeQuietly({
+    userId: result.userId,
+    email,
+    origin: emailOrigin(req),
+  })
 })
+
+app.post(
+  '/api/auth/password/reset',
+  createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 5,
+    message: 'طلبت روابط كثيرة. انتظر ثم حاول مرة ثانية.',
+  }),
+  async (req, res) => {
+    const email = validateEmail(req.body?.email)
+    const userId = await findUserIdByEmail(email)
+
+    // Unknown address: answer exactly like a real send so this endpoint cannot
+    // be used to discover which emails have an account.
+    if (!userId) {
+      res.json({ ok: true })
+      return
+    }
+
+    const { data: userData, error: userError } =
+      await supabase.auth.admin.getUserById(userId)
+
+    if (userError) {
+      throw new AppError('SERVER_ERROR', 'تعذر قراءة الحساب.', 500)
+    }
+
+    // An account that never confirmed its email cannot sign in, so there is no
+    // password to reset; the signup OTP is still waiting for them.
+    if (!userData.user?.email_confirmed_at) {
+      res.json({ ok: true })
+      return
+    }
+
+    const { data: linkData, error: linkError } =
+      await supabase.auth.admin.generateLink({
+        type: 'recovery',
+        email,
+        options: { redirectTo: `${emailOrigin(req)}/reset/password` },
+      })
+
+    const link = linkData?.properties?.action_link
+
+    if (linkError || !link) {
+      console.error('[pootd-mail] Recovery link failed:', linkError)
+      throw new AppError('SERVER_ERROR', 'تعذر تجهيز رابط الاستعادة.', 500)
+    }
+
+    try {
+      await sendPasswordResetEmail({ to: email, url: link })
+    } catch (sendError) {
+      console.error('[pootd-mail] Password reset email failed:', sendError)
+      throw new AppError(
+        'EMAIL_SEND_FAILED',
+        'تعذر إرسال رابط الاستعادة. حاول مرة ثانية.',
+        502,
+      )
+    }
+
+    res.json({ ok: true })
+  },
+)
 
 app.delete(
   '/api/account',

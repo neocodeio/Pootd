@@ -53,12 +53,23 @@ server.
    SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
    OTP_SECRET=at-least-32-random-characters
    ```
-8. Configure email delivery. Either:
-   - Set `RESEND_API_KEY` and `EMAIL_FROM` for Resend, or
-   - Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, and `SMTP_PASS`.
+8. Configure email delivery with Resend:
+   - Create an API key at [resend.com/api-keys](https://resend.com/api-keys).
+   - Add the sending domain (e.g. `pootd.app`) under **Domains** and publish the
+     SPF/DKIM records Resend lists. Wait until it reads **Verified** — until
+     then Resend only delivers to your own address (`onboarding@resend.dev`).
+   - In `backend/.env` set:
+     ```env
+     RESEND_API_KEY=re_...
+     EMAIL_FROM=Pootd <no-reply@pootd.app>
+     EMAIL_REPLY_TO=support@pootd.app
+     APP_ORIGIN=https://pootd.app
+     ```
+   - SMTP is still supported as a fallback: `SMTP_HOST`, `SMTP_PORT`,
+     `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`.
 
-   In development, if no email provider is configured, the OTP is printed to the
-   backend console instead of being emailed.
+   In development, if no email provider is configured, codes and links are
+   printed to the backend console instead of being emailed.
 9. Install and start the OTP service:
    ```bash
    cd backend
@@ -113,7 +124,11 @@ The frontend calls these endpoints using `VITE_API_URL`:
 - `POST /api/auth/otp/resend` — sends a new code, subject to cooldown and rate
   limits.
 - `POST /api/auth/otp/verify` — verifies the code, confirms the Supabase user,
-  and returns the user ID.
+  and returns the user ID. The welcome email is sent after the response, so a
+  mail failure never blocks verification.
+- `POST /api/auth/password/reset` — generates a Supabase recovery link and mails
+  it through Resend. Unknown addresses get the same `{ ok: true }` response, so
+  the endpoint cannot be used to discover accounts.
 - `DELETE /api/account` — deletes the signed-in account. Requires the Supabase
   access token as `Authorization: Bearer <token>`; the service role removes the
   auth user and the database cascades the profile, posts, comments, likes and
@@ -128,6 +143,33 @@ OTP defaults:
 - 5 attempts per code and 20 total attempts per 15 minutes
 - 5 sends per email per 15 minutes
 - Per-IP rate limiting on auth endpoints
+
+## Email (Resend)
+
+Every transactional email is rendered in `src/email-templates.js` (Arabic, RTL,
+inline styles, monochrome) and delivered by `src/email.js`:
+
+| Mail | Sent when | Template |
+| --- | --- | --- |
+| «رمز التحقق من بوتد» | signup and «إعادة إرسال الرمز» | `otpEmail` |
+| «أهلًا بك في بوتد» | right after a code is verified | `welcomeEmail` |
+| «إعادة تعيين كلمة المرور في بوتد» | `POST /api/auth/password/reset` | `passwordResetEmail` |
+
+- Delivery posts to `https://api.resend.com/emails` with an `Idempotency-Key`
+  (one per message, reused by the retry), a timeout (`EMAIL_TIMEOUT_MS`,
+  default 10s) and **one** retry on 429/5xx/network errors. A 4xx is never
+  retried: it means the key, `EMAIL_FROM` or the domain is wrong.
+- Success logs `[pootd-mail] sent <kind> to <address> (<resend-id>)` so the
+  message can be found in the Resend dashboard; failures log the provider's
+  message and surface as `502 EMAIL_SEND_FAILED` for the OTP and reset flows.
+- The reset link is a Supabase recovery link (`auth.admin.generateLink`), so
+  Supabase still owns the token and only the email is ours. Its `redirect_to`
+  is `${APP_ORIGIN}/reset/password`, which must be listed in Supabase's
+  **Redirect URLs** (`https://pootd.app/**` covers it).
+- Supabase's own mailer (email change, magic links) can go through Resend too:
+  **Authentication → Emails → SMTP Settings**, host `smtp.resend.com`, port
+  `465` (SSL), user `resend`, password = the API key. The OTP service does not
+  need that; it calls the Resend API directly.
 
 ## Security model
 

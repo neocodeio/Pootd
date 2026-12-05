@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/hooks/use-auth'
 import { authErrorMessage } from '@/lib/auth-errors'
+import { OtpApiError, requestPasswordReset } from '@/lib/otp-api'
 import { supabase } from '@/lib/supabase'
 import { isEmail } from '@/lib/validation'
 
@@ -34,18 +35,28 @@ export function ResetPage() {
 
     setPending(true)
     try {
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(
-        email.trim(),
-        { redirectTo: `${window.location.origin}/reset/password` },
-      )
+      // The OTP service builds the Supabase recovery link and mails it through
+      // Resend, so every transactional email comes from one place.
+      await requestPasswordReset({ email: email.trim() })
+      setSent(true)
+    } catch (unknownError) {
+      // No OTP service in this build (local dev): fall back to Supabase's own
+      // mailer so the page still works.
+      if (unknownError instanceof OtpApiError && unknownError.code === 'API_NOT_CONFIGURED') {
+        const { error: resetError } = await supabase.auth.resetPasswordForEmail(
+          email.trim(),
+          { redirectTo: `${window.location.origin}/reset/password` },
+        )
 
-      if (resetError) {
-        setError(authErrorMessage(resetError.message))
+        if (resetError) {
+          setError(authErrorMessage(resetError.message))
+          return
+        }
+
+        setSent(true)
         return
       }
 
-      setSent(true)
-    } catch (unknownError) {
       setError(
         unknownError instanceof Error ? unknownError.message : 'حدث خطأ غير متوقع.',
       )

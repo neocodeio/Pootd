@@ -814,6 +814,31 @@ preview needs has to be written per URL. Three pieces do that; they must agree.
   supplied these); favicons are the optimised `icon-light.png` /
   `icon-dark.png` with `prefers-color-scheme` media queries.
 
+## Transactional email (Resend)
+
+All product email is sent by the Express service in `backend/` through Resend;
+Supabase's own mailer is not used for signup, reset or welcome mail.
+
+- Renderers live in `backend/src/email-templates.js` (`otpEmail`,
+  `passwordResetEmail`, `welcomeEmail`) and return `{ subject, text, html }`.
+  They are table-based with inline styles and the monochrome palette
+  (`#f5f5f4` page, `#ffffff` card, `#171717` ink, one black pill button), never
+  flexbox, CSS variables or a remote stylesheet.
+- `backend/src/email.js` posts to `api.resend.com/emails` with an
+  `Idempotency-Key` per message, `EMAIL_TIMEOUT_MS` (10s) and one retry on
+  429/5xx/network errors; 4xx is never retried. Sends log
+  `[pootd-mail] sent <kind> to <address> (<id>)`.
+- Env: `RESEND_API_KEY`, `EMAIL_FROM` (must be on the verified domain),
+  optional `EMAIL_REPLY_TO`, and `APP_ORIGIN` for links (`APP_ORIGINS[0]` when
+  unset). `EMAIL_FROM` is validated at boot when a provider is configured.
+- The reset mail carries a Supabase *recovery link* (`admin.generateLink`) sent
+  through Resend, with `redirect_to = ${APP_ORIGIN}/reset/password`; that path
+  must stay in Supabase's Redirect URLs. `POST /api/auth/password/reset`
+  answers `{ ok: true }` for unknown and unconfirmed addresses.
+- The welcome mail is fire-and-forget after `otp/verify` and can never fail the
+  verification. With no provider in development, codes/links print to the
+  console instead of sending.
+
 ## Working rules
 
 - Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` in
