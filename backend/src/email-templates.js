@@ -153,6 +153,109 @@ function passwordResetEmail({ url }) {
   return { subject, text, html }
 }
 
+/** A one-line cut of user text for a subject line or a preheader. */
+function excerpt(value, max = 160) {
+  const flat = String(value ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+  if (flat.length <= max) return flat
+
+  const cut = flat.slice(0, max)
+  const lastSpace = cut.lastIndexOf(' ')
+  const clipped = lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut
+  return `${clipped.trimEnd()}…`
+}
+
+/**
+ * Arabic counts: 1 (singular), 2 (dual), 3–10 (plural) and 11+ (singular
+ * again). `forms` carries the four wordings.
+ */
+function arabicCount(total, forms) {
+  if (total === 1) return forms.one
+  if (total === 2) return forms.two
+  if (total <= 10) return `${total} ${forms.few}`
+  return `${total} ${forms.many}`
+}
+
+function messageCountLabel(total) {
+  return arabicCount(total, {
+    one: 'رسالة جديدة',
+    two: 'رسالتان جديدتان',
+    few: 'رسائل جديدة',
+    many: 'رسالة جديدة',
+  })
+}
+
+function otherMessagesLabel(total) {
+  const label = arabicCount(total, {
+    one: 'رسالة أخرى في المحادثة',
+    two: 'رسالتان أخريان في المحادثة',
+    few: 'رسائل أخرى في المحادثة',
+    many: 'رسالة أخرى في المحادثة',
+  })
+
+  return `${label}.`
+}
+
+/**
+ * One email for a whole burst of direct messages. The worker sends it once the
+ * conversation has gone quiet, so `total` can be more than the `messages`
+ * quoted here (the newest three) — the rest are summed up in one line.
+ */
+function messageEmail({
+  recipientName,
+  senderName,
+  senderUsername,
+  messages,
+  total,
+  url,
+}) {
+  const name =
+    typeof recipientName === 'string'
+      ? recipientName.replace(/\s+/g, ' ').trim()
+      : ''
+  const sender =
+    typeof senderName === 'string' ? senderName.replace(/\s+/g, ' ').trim() : ''
+  const handle =
+    typeof senderUsername === 'string' ? senderUsername.trim() : ''
+  const label = sender || (handle ? `@${handle}` : 'عضو في بوتد')
+  const count = Math.max(1, Number(total) || (Array.isArray(messages) ? messages.length : 1))
+  const quoted = Array.isArray(messages) ? messages.slice(0, 3) : []
+  const hidden = Math.max(0, count - quoted.length)
+  const subject = `${messageCountLabel(count)} من ${label} على بوتد`
+  const intro = `وصلتك ${messageCountLabel(count)} من ${label}${handle ? ` (@${handle})` : ''}:`
+
+  const textLines = [
+    `أهلًا${name ? ` ${name}` : ''}،`,
+    '',
+    intro,
+    '',
+    ...quoted.map((message) => `«${excerpt(message?.content, 200)}»`),
+    ...(hidden > 0 ? [otherMessagesLabel(hidden)] : []),
+    '',
+    `افتح المحادثة: ${url}`,
+    '',
+    'نجمع الرسائل المتتابعة في إشعار واحد، وما نرسل أكثر من إشعار واحد كل فترة.',
+    'لا ترد على هذا البريد — افتح المحادثة في بوتد للرد.',
+  ]
+
+  const quoteBlock = (content) => `<div dir="auto" style="margin:0 0 8px;padding:10px 12px;border-radius:12px;background:${COLORS.code};font-size:14px;line-height:1.9;color:${COLORS.ink};white-space:pre-wrap;word-break:break-word">${escapeHtml(content)}</div>`
+
+  const html = layout({
+    preheader: excerpt(quoted[0]?.content, 120) || intro,
+    body: `${greeting(name)}
+                ${paragraph(escapeHtml(intro), { first: true })}
+                ${quoted.map((message) => quoteBlock(excerpt(message?.content, 200))).join('\n                ')}
+                ${hidden > 0 ? paragraph(otherMessagesLabel(hidden), { faint: true }) : ''}
+                ${button({ href: url, label: 'فتح المحادثة' })}
+                ${paragraph('نجمع الرسائل المتتابعة في إشعار واحد، وما نرسل أكثر من إشعار واحد كل فترة.', { faint: true })}
+                ${paragraph('لا ترد على هذا البريد — افتح المحادثة في بوتد للرد.', { faint: true })}`,
+  })
+
+  return { subject, text: textLines.join('\n'), html }
+}
+
 function welcomeEmail({ displayName, username, url }) {
   const subject = 'أهلًا بك في بوتد'
   const name = typeof displayName === 'string' ? displayName.trim() : ''
@@ -185,6 +288,7 @@ function welcomeEmail({ displayName, username, url }) {
 }
 
 module.exports = {
+  messageEmail,
   otpEmail,
   passwordResetEmail,
   welcomeEmail,

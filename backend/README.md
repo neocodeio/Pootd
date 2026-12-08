@@ -31,6 +31,12 @@ server.
    - `supabase/migrations/0015_post_images.sql`
    - `supabase/migrations/0016_mentions_replies.sql`
    - `supabase/migrations/0017_suggested_profiles.sql`
+   - `supabase/migrations/0018_social_links.sql`
+   - `supabase/migrations/0019_mutes.sql`
+   - `supabase/migrations/0020_profile_expertise.sql`
+   - `supabase/migrations/0021_profile_city.sql`
+   - `supabase/migrations/0022_messages.sql`
+   - `supabase/migrations/0023_message_emails.sql`
 3. Open **Authentication → Sign In / Providers → Email** and keep
    **Confirm email enabled**. The OTP service creates users as unconfirmed and
    confirms them only after a valid 4-digit code.
@@ -110,7 +116,9 @@ follows, bookmarks and reports. `0015_post_images.sql` adds `posts.image_url`
 and the public `post-images` bucket (5 MB max, PNG/JPEG/WebP). `0016_mentions_replies.sql`
 adds `comments.parent_id`, mention parsing, and the `mention`/`reply`
 notification triggers. `0017_suggested_profiles.sql` adds the RPC behind the
-Explore "who to follow" list.
+Explore "who to follow" list, and `0023_message_emails.sql` adds the
+`message_email_queue` / `message_email_sends` pair that powers direct-message
+email notifications (see below).
 
 If the API does not pick up the new `cover_image_url` column right away, run
 `NOTIFY pgrst, 'reload schema';` in the SQL Editor.
@@ -143,7 +151,8 @@ The frontend calls these endpoints using `VITE_API_URL`:
   auth user and the database cascades the profile, posts, comments, likes and
   bookmarks.
 - `GET /health` — service health check; `mail` reports the transport in use
-  (`resend`, `smtp` or `console`).
+  (`resend`, `smtp` or `console`) and `messageEmails` reports whether the
+  direct-message email worker is enabled.
 - `GET /api/mail/health` — operator-only mail self-check. Send
   `Authorization: Bearer <OTP_SECRET>`; it asks the configured provider whether
   it would accept mail and returns `{ provider, from, fromDomain, ok, detail }`
@@ -169,6 +178,7 @@ inline styles, monochrome) and delivered by `src/email.js`:
 | «رمز التحقق من بوتد» | signup and «إعادة إرسال الرمز» | `otpEmail` |
 | «أهلًا بك في بوتد» | right after a code is verified | `welcomeEmail` |
 | «إعادة تعيين كلمة المرور في بوتد» | `POST /api/auth/password/reset` | `passwordResetEmail` |
+| «رسالة جديدة من … على بوتد» | a direct message the recipient has not read | `messageEmail` |
 
 - Delivery posts to `https://api.resend.com/emails` with an `Idempotency-Key`
   (one per message, reused by the retry), a timeout (`EMAIL_TIMEOUT_MS`,
@@ -206,6 +216,35 @@ tried to reach does not exist`). The address is unusable, so the verify screen
 must be able to move the pending account to a working address — that is what
 `POST /api/auth/email/change` is for. Deleting the unconfirmed auth user in
 Supabase is the other way to free a username held by a dead address.
+
+### Direct-message emails
+
+A message is inserted by the browser straight into Supabase, so the service
+cannot be told about it by the request that wrote it. Instead
+`0023_message_emails.sql` adds a trigger that queues one candidate per message,
+and `src/message-emails.js` drains the queue every
+`MESSAGE_EMAIL_POLL_SECONDS` (default 20s):
+
+- A candidate is only considered after the conversation has been quiet for
+  `MESSAGE_EMAIL_DELAY_SECONDS` (default 60s), so a burst becomes **one** email
+  listing the newest three messages — never one email per message.
+- That email covers every unread message in the batch, then the conversation is
+  silent for `MESSAGE_EMAIL_COOLDOWN_MINUTES` (default 30). A second burst
+  inside the window updates the in-app notification only.
+- Nothing is sent when the recipient already read those messages, muted the
+  sender, or has no address on the auth user. Each batch is retried up to three
+  times; the queue rows then stay unprocessed and out of the way.
+- The state is in Postgres (`message_email_queue`, `message_email_sends`), so a
+  redeploy does not re-send or forget anything, and the Resend
+  `Idempotency-Key` is derived from the newest message id so two overlapping
+  instances still deliver one copy.
+- The link is `${APP_ORIGIN}/messages/<conversation id>`.
+- `MESSAGE_EMAILS=false` turns the worker off (useful in tests); `GET /health`
+  reports the flag as `messageEmails`.
+- Both queue tables have RLS enabled with no policies and no grants, so only
+  `service_role` can touch them. Run `0023_message_emails.sql` **before**
+  deploying the worker; until it exists the service boots normally and logs one
+  line telling you to run it.
 
 ### Deploying (Railway)
 

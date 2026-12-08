@@ -644,6 +644,29 @@ single-column chat, not a two-pane layout, so the three-column shell is intact.
   instead of stacking. It appears under الكل (no new tab), reads «أرسل لك
   رسالة» and links to `/messages/:conversation_id`; `mark_conversation_read`
   clears it. The bell/sidebar unread count includes messages.
+- **Email notifications** (`0023_message_emails.sql` + `backend/src/message-emails.js`):
+  a message inserted through RLS can't ping the Express service, so a database
+  trigger queues one candidate per message in `message_email_queue`, and the
+  backend drains that queue every `MESSAGE_EMAIL_POLL_SECONDS` (20s):
+  - it waits for the conversation to be quiet for `MESSAGE_EMAIL_DELAY_SECONDS`
+    (60s), then sends **one** email per (conversation, recipient) covering every
+    unread message of the burst — newest three quoted, the rest counted; a burst
+    of ten messages is one email, not ten;
+  - after a send, that conversation stays silent for
+    `MESSAGE_EMAIL_COOLDOWN_MINUTES` (30); a later burst updates the in-app
+    notification only;
+  - nothing is sent when the recipient already read those messages, muted the
+    sender, or has no address; a failed send is retried up to three times;
+  - state lives in Postgres (`message_email_queue`, `message_email_sends` — RLS
+    on, no policies), so a redeploy neither re-sends nor forgets; the Resend
+    idempotency key is the newest message id, so overlapping instances deliver
+    one copy;
+  - template `messageEmail` in `backend/src/email-templates.js` (subject uses the
+    Arabic plural: «رسالة جديدة» / «رسالتان جديدتان» / «N رسائل جديدة» /
+    «N رسالة جديدة»), link `${APP_ORIGIN}/messages/:conversation_id`;
+  - guarded by `MESSAGE_EMAILS` (default on) and reported by `GET /health` as
+    `messageEmails`. Without the migration the service boots normally and logs
+    one line telling the operator to run it.
 - Realtime: `conversations` + `messages` are in `supabase_realtime`; the global
   `useRealtimeSync` subscription invalidates the `['messages']` prefix, and the
   visibility/resync path includes it. The unread count also refetches every
@@ -820,7 +843,8 @@ All product email is sent by the Express service in `backend/` through Resend;
 Supabase's own mailer is not used for signup, reset or welcome mail.
 
 - Renderers live in `backend/src/email-templates.js` (`otpEmail`,
-  `passwordResetEmail`, `welcomeEmail`) and return `{ subject, text, html }`.
+  `passwordResetEmail`, `welcomeEmail`, `messageEmail`) and return
+  `{ subject, text, html }`.
   They are table-based with inline styles and the monochrome palette
   (`#f5f5f4` page, `#ffffff` card, `#171717` ink, one black pill button), never
   flexbox, CSS variables or a remote stylesheet.

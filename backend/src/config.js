@@ -156,5 +156,11 @@ module.exports = {
   emailFrom,
   emailReplyTo: readString('EMAIL_REPLY_TO'),
   emailTimeoutMs: readNumber('EMAIL_TIMEOUT_MS', 10_000, 1_000, 60_000),
+  // Direct-message emails: one mail per quiet burst and per conversation, then
+  // a cooldown before that conversation can mail again.
+  messageEmails: readBoolean('MESSAGE_EMAILS', true),
+  messageEmailDelaySeconds: readNumber('MESSAGE_EMAIL_DELAY_SECONDS', 60, 10, 3_600),
+  messageEmailCooldownMinutes: readNumber('MESSAGE_EMAIL_COOLDOWN_MINUTES', 30, 1, 1_440),
+  messageEmailPollSeconds: readNumber('MESSAGE_EMAIL_POLL_SECONDS', 20, 5, 600),
   appOrigin,
 }

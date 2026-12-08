@@ -1,6 +1,7 @@
 const crypto = require('node:crypto')
 const config = require('./config')
 const {
+  messageEmail,
   otpEmail,
   passwordResetEmail,
   welcomeEmail,
@@ -147,11 +148,13 @@ async function sendWithSmtp({ to, subject, text, html, kind }) {
  * Hands one rendered message to the configured provider. In development with no
  * provider the payload is printed to the console so the flow still works.
  */
-async function deliver({ to, message, kind, developmentHint }) {
-  const idempotencyKey = crypto.randomUUID()
+async function deliver({ to, message, kind, developmentHint, idempotencyKey }) {
+  // A deterministic key is what keeps a retried batch from arriving twice
+  // (message emails pass the newest message id); everything else is one-shot.
+  const key = idempotencyKey || crypto.randomUUID()
 
   if (config.resendApiKey) {
-    await sendWithResend({ to, ...message, kind, idempotencyKey })
+    await sendWithResend({ to, ...message, kind, idempotencyKey: key })
     return
   }
 
@@ -193,6 +196,39 @@ async function sendWelcomeEmail({ to, displayName, username, url }) {
   const message = welcomeEmail({ displayName, username, url })
 
   await deliver({ to, message, kind: 'welcome', developmentHint: url })
+}
+
+/**
+ * One mail per burst of direct messages. `idempotencyKey` is stable for the
+ * batch (the newest queued message id), so two instances draining the same
+ * queue cannot deliver two copies.
+ */
+async function sendMessageEmail({
+  to,
+  recipientName,
+  senderName,
+  senderUsername,
+  messages,
+  total,
+  url,
+  idempotencyKey,
+}) {
+  const message = messageEmail({
+    recipientName,
+    senderName,
+    senderUsername,
+    messages,
+    total,
+    url,
+  })
+
+  await deliver({
+    to,
+    message,
+    kind: 'message',
+    developmentHint: url,
+    idempotencyKey,
+  })
 }
 
 function emailFromDomain() {
@@ -292,6 +328,7 @@ async function checkMailProvider() {
 }
 
 module.exports = {
+  sendMessageEmail,
   sendOtpEmail,
   sendPasswordResetEmail,
   sendWelcomeEmail,

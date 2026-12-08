@@ -10,6 +10,7 @@ const {
   sendPasswordResetEmail,
   sendWelcomeEmail,
 } = require('./email')
+const { startMessageEmailWorker } = require('./message-emails')
 const { findUserIdByEmail, issueOtp, verifyOtp } = require('./otp')
 const { trustProxyHops } = require('./proxy')
 const { createRateLimiter } = require('./rate-limit')
@@ -47,7 +48,7 @@ app.use(express.json({ limit: '16kb' }))
 app.get('/health', (_req, res) => {
   // `mail` is the configured transport, never a secret: it lets a deploy be
   // verified from outside ("did the Resend key/bin take effect?").
-  res.json({ ok: true, mail: config.mailProvider })
+  res.json({ ok: true, mail: config.mailProvider, messageEmails: config.messageEmails })
 })
 
 /**
@@ -632,6 +633,9 @@ if (require.main === module) {
       `[pootd-otp] Listening on http://0.0.0.0:${config.port} (mail: ${config.mailProvider}, trust proxy: ${config.trustProxy})`,
     )
     void logMailStatus()
+    // Message emails are drained from the database queue, so this runs in the
+    // long-lived process only (never in a test that imports the app).
+    if (config.messageEmails) startMessageEmailWorker()
   })
 }
 
