@@ -6,7 +6,7 @@
 // and the tooltip reads «مؤسس بوتد».
 const FOUNDER_USERNAME = 'amin'
 
-const VERIFIED_USERNAMES = new Set(['amin'])
+const VERIFIED_USERNAMES = new Set(['amin', 'ali'])
 
 export function isVerified(username: string | undefined | null): boolean {
   return Boolean(username && VERIFIED_USERNAMES.has(username.toLowerCase()))

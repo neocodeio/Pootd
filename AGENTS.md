@@ -385,8 +385,8 @@ labelled `حساب موثّق` for screen readers. It renders beside the display
 the profile header, post cards, comments, follower/following lists, search
 results, notifications, and the sidebar account row (`components/layout/user-menu.tsx`)
 plus its account-menu header. Verified accounts live in
-`frontend/src/lib/verified.ts` (currently `amin`); add a username there to
-verify that account.
+`frontend/src/lib/verified.ts` (currently `amin` and `ali`); add a username
+there to verify that account.
 
 The platform founder (`amin`) also renders the Pootd icon
 (`/pootd_icon_black.png`, `dark:invert` for dark mode) as a **rounded tile on
